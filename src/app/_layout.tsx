@@ -1,18 +1,54 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import { Suspense, use } from 'react';
+import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { ThemedText } from '@/components/themed-text';
+import { UserDataProvider } from '@/hooks/user-data';
+import { assertBundledDatabase, DATABASE_NAME, prepareBundledDatabase } from '@/lib/bundled-database';
 
-SplashScreen.preventAutoHideAsync();
+function LoadingDirectory() {
+  return (
+    <View style={styles.loading}>
+      <ActivityIndicator />
+      <ThemedText type="small">Preparing offline bank directory…</ThemedText>
+    </View>
+  );
+}
 
-export default function TabLayout() {
+function OfflineDirectory({ children }: { children: React.ReactNode }) {
+  use(prepareBundledDatabase());
+  return (
+    <SQLiteProvider databaseName={DATABASE_NAME} onInit={assertBundledDatabase} useSuspense>
+      {children}
+    </SQLiteProvider>
+  );
+}
+
+export default function RootLayout() {
   const colorScheme = useColorScheme();
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+      <StatusBar style="auto" />
+      <Suspense fallback={<LoadingDirectory />}>
+        <OfflineDirectory>
+          <UserDataProvider>
+            <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Pocket IFSC' }} />
+              <Stack.Screen name="branch/[ifsc]" options={{ title: 'Branch' }} />
+              <Stack.Screen name="bank/[code]/index" options={{ title: 'Bank' }} />
+              <Stack.Screen name="bank/[code]/[state]/index" options={{ title: 'Districts' }} />
+              <Stack.Screen name="bank/[code]/[state]/[district]" options={{ title: 'Branches' }} />
+              <Stack.Screen name="about" options={{ title: 'About', presentation: 'modal' }} />
+            </Stack>
+          </UserDataProvider>
+        </OfflineDirectory>
+      </Suspense>
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+});

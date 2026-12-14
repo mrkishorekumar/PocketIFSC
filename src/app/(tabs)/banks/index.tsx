@@ -1,0 +1,84 @@
+import { router, Stack } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { View } from 'react-native';
+
+import { Field, ListRow, ListScreen, Note, Segmented } from '@/components/ui';
+import { useAsync } from '@/hooks/use-async';
+import { type BankSummary, CO_OPERATIVE_TYPES, describeBankType, filterBanks, listBanks } from '@/lib/directory';
+import { NOT_LISTED } from '@/lib/ifsc';
+
+type Kind = 'all' | 'coop' | 'sublet';
+const KINDS: { value: Kind; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'coop', label: 'Co-operative' },
+  { value: 'sublet', label: 'Sub-members' },
+];
+
+function bankSubtitle(b: BankSummary): string {
+  const branches = `${b.branchCount.toLocaleString('en-IN')} ${b.branchCount === 1 ? 'branch' : 'branches'}`;
+  return [describeBankType(b.type) ?? `Type: ${NOT_LISTED}`, branches].join(' · ');
+}
+
+export default function BanksScreen() {
+  const db = useSQLiteContext();
+  const banks = useAsync('banks', () => listBanks(db));
+  const [text, setText] = useState('');
+  const [kind, setKind] = useState<Kind>('all');
+  const query = useDeferredValue(text);
+
+  const shown = useMemo(() => {
+    if (banks.status !== 'done') return [];
+    const byKind = banks.data.filter((b) =>
+      kind === 'coop' ? b.type !== null && CO_OPERATIVE_TYPES.includes(b.type) : kind === 'sublet' ? b.subletCount > 0 : true
+    );
+    return filterBanks(byKind, query);
+  }, [banks, kind, query]);
+
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Banks' }} />
+      <ListScreen
+        data={shown}
+        keyExtractor={(b) => b.code}
+        ListHeaderComponent={
+          <View style={{ gap: 12, marginBottom: 12 }}>
+            <Field
+              accessibilityLabel="Filter banks by name or code"
+              placeholder="Bank name or 4-letter code"
+              value={text}
+              onChangeText={setText}
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+            />
+            <Segmented label="Bank kind" options={KINDS} value={kind} onChange={setKind} />
+            {kind === 'sublet' && (
+              <Note>
+                Banks with IFSCs issued under another (sponsor) bank’s code, per the release’s sub-member (sublet)
+                list. That list doesn’t cover every sub-member, so a bank missing here may still be one.
+              </Note>
+            )}
+            {banks.status === 'loading' && <Note>Loading banks…</Note>}
+            {banks.status === 'error' && (
+              <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
+            )}
+            {banks.status === 'done' && (
+              <Note>
+                {shown.length.toLocaleString('en-IN')} {shown.length === 1 ? 'bank' : 'banks'}
+              </Note>
+            )}
+          </View>
+        }
+        renderItem={({ item }) => (
+          <ListRow
+            title={item.name ?? `Name ${NOT_LISTED}`}
+            subtitle={bankSubtitle(item)}
+            detail={item.subletCount > 0 ? `${item.code} · ${item.subletCount.toLocaleString('en-IN')} IFSCs under a sponsor’s code` : item.code}
+            hint="Opens the bank profile"
+            onPress={() => router.push({ pathname: '/bank/[code]', params: { code: item.code } })}
+          />
+        )}
+      />
+    </>
+  );
+}

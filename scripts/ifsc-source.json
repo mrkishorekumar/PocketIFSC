@@ -1,0 +1,25 @@
+{
+  "release": "v2.0.62",
+  "sourceUrl": "https://github.com/razorpay/ifsc/releases/tag/v2.0.62",
+  "licence": "MIT (Razorpay IFSC dataset); data from the Reserve Bank of India",
+  "rbiDataDate": "2026-08-15",
+  "rbiDataDateSource": "\"RBI Update Date\" in the v2.0.62 release notes",
+  "files": {
+    "IFSC.csv": {
+      "url": "https://github.com/razorpay/ifsc/releases/download/v2.0.62/IFSC.csv",
+      "sha256": "f03870a0ecb06f6c7606c90e4743fc63f9111f088a7175b871c2516bdb8f468e"
+    },
+    "banknames.json": {
+      "url": "https://raw.githubusercontent.com/razorpay/ifsc/v2.0.62/src/banknames.json",
+      "sha256": "0771b1840c84a8b125ab1590fbc5ea7c4fcc9bb0f94684d22f25c5c553ee253a"
+    },
+    "sublet.json": {
+      "url": "https://github.com/razorpay/ifsc/releases/download/v2.0.62/sublet.json",
+      "sha256": "b100087f2588f7dc547810343f3049f4466d87bd62b1c4592c89a25100d15b1a"
+    },
+    "banks.json": {
+      "url": "https://github.com/razorpay/ifsc/releases/download/v2.0.62/banks.json",
+      "sha256": "69f71a7131d60db3cd0060f76cfb4a5136fb41ed2122c02de80adc8eece8aa72"
+    }
+  }
+}
