@@ -1,0 +1,3 @@
+# Aider doesn't read AGENTS.md on its own; load it as read-only context. Rules live in AGENTS.md.
+read:
+  - AGENTS.md

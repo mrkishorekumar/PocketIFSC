@@ -37,6 +37,9 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "setup": "bash scripts/setup.sh",
+    "verify": "bash scripts/verify.sh",
+    "data:check": "node scripts/check-db.mjs",
     "data:build": "node scripts/build-ifsc-db.mjs",
     "smoke:android": "bash scripts/android-smoke.sh"
   },

@@ -1,0 +1,5 @@
+Read and follow AGENTS.md at the repository root. It is the single source of truth for this
+project's rules, coding style, tests, commands and checks. Don't duplicate its content here.
+
+At the end of every session, add a dated entry to CHANGELOG.md listing every change as its own
+point, the checks run and known issues.

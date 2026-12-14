@@ -58,10 +58,12 @@ database or an on-device user database; nothing goes over the network.
 ## Setup
 
 ```bash
-nvm install        # installs the version pinned in .nvmrc (Node.js 26 LTS)
-nvm use
-npm install
+npm run setup      # or: bash scripts/setup.sh – non-interactive; see below
 ```
+
+`setup` uses nvm (if installed) to select or install the Node version pinned in `.nvmrc`, for that
+shell only; it never changes your default. It then runs `npm ci` and checks that the bundled database
+matches the pinned release. The manual equivalent is `nvm install && nvm use && npm ci`.
 
 ## Run on a device
 
@@ -89,6 +91,8 @@ which every lookup is local.
 ## Checks
 
 ```bash
+npm run verify      # all of the following except smoke:android, in one non-interactive command
+npm run data:check  # bundled DB exists and matches the pinned release and checksum
 npm run typecheck   # tsc --noEmit (strict)
 npm run lint        # expo lint
 npm test            # jest (includes queries against the real bundled database)
@@ -145,3 +149,12 @@ release tag into the on-device file name so an app update gets a fresh copy.
 - `src/components/ui.tsx` – shared accessible UI (buttons, details, copy feedback, filters)
 - `src/lib/bundled-database.ts` – copies/opens the embedded database (no network)
 - `scripts/build-ifsc-db.mjs` + `scripts/ifsc-source.json` – pinned IFSC.csv → SQLite importer
+
+## Contributing / AI agents
+
+Agents and vibe-coding sessions follow [AGENTS.md](AGENTS.md) and log every change in
+[CHANGELOG.md](CHANGELOG.md). AGENTS.md also covers coding style, SOLID guidelines and unit testing.
+Claude, Copilot, Gemini, Cursor, Windsurf and Aider each have a small pointer file to it
+(`CLAUDE.md`, `.github/copilot-instructions.md`, `GEMINI.md`, `.cursor/rules/agents.mdc`,
+`.windsurfrules`, `.aider.conf.yml`). Any agent can start with `npm run setup` and finish with
+`npm run verify`.
