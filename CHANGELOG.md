@@ -24,6 +24,20 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-22 – Add missing eas.json for EAS builds
+
+**Requested by:** user: the Expo dashboard build failed with `Failed to read "/eas.json"`.
+
+### Changes
+- `eas.json` (new) – the repo had no EAS config, so the dashboard could not read it. Adds `development` and `preview` (internal APK) and `production` (app bundle, auto-increment) profiles.
+
+### Checks
+- Not run: JSON config only; no app code changed.
+
+### Known issues / not verified
+- `development` is a plain internal APK, not a dev-client build (`expo-dev-client` is not installed).
+- Not tested with an actual EAS build. The file must be committed and pushed to GitHub before the dashboard sees it.
+
 ## 2026-12-22 – Restore the missing setup, verify and data-check scripts
 
 **Requested by:** user, following the UI/UX pass: add the scripts `AGENTS.md` and `package.json`
