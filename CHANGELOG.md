@@ -24,7 +24,21 @@ entry that corrects them instead.
 
 ---
 
-## 2026-12-22 – Add missing eas.json for EAS builds
+## 2026-12-22 – Fix expo-doctor patch-version mismatches
+
+**Requested by:** user pasted an `expo-doctor` failure: `expo`, `expo-router` and `jest-expo` were a
+patch behind the versions SDK 58 expects.
+
+### Changes
+- `package.json` / `package-lock.json` – ran `npx expo install --fix` to bump `expo` 58.1.3→58.1.4,
+  `expo-router` 58.1.0→58.1.1 and `jest-expo` 58.0.16→58.0.17, matching the installed Expo SDK.
+
+### Checks
+- typecheck ✅ · lint ✅ · tests ✅ (52/52) · expo-doctor ✅ (20/20) · export: not run (no bundling-affecting change) · smoke:android: skipped (no emulator/device available)
+
+### Known issues / not verified
+- None.
+
 
 **Requested by:** user: the Expo dashboard build failed with `Failed to read "/eas.json"`.
 
