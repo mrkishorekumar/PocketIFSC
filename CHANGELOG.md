@@ -24,6 +24,35 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-22 – Install Impeccable UI/UX skill (tooling only)
+
+**Requested by:** user. Install and configure the Impeccable design skill at project level next to the
+existing Expo plugin skills, without touching app code or starting any UI fixes.
+
+### Changes
+- `.claude/skills/impeccable/` (new) – the Impeccable v4.13.16 skill (`/impeccable`), installed with
+  `npx impeccable install --providers=claude --scope=project --no-hooks --yes` from the official
+  `pbakaus/impeccable` package.
+- `.claude/agents/impeccable-*.md` (5 new files) – helper subagents the installer adds for Claude Code
+  (documenter, finish/motion reviewers, asset producer, manual-edit applier).
+- Installed with `--no-hooks` – so `.claude/settings.json` is unchanged and no design hook runs
+  outside model approval. Enable later with `/impeccable hooks on` if wanted.
+- Outside the repo: the installer created `~/.impeccable/bin/0.1.51/` (the engine binary, per its README).
+
+### Checks
+- Source untouched: `git status` shows only `.claude/skills/` and `.claude/agents/` as new; no tracked file
+  modified. typecheck / lint / tests / expo-doctor / export / smoke:android skipped – no app or package
+  files changed.
+- `impeccable doctor` runs; its only finding is the optional design hook not installed (deliberate).
+- Expo plugin still enabled (`claude plugin list`); `.claude/settings.json` identical.
+
+### Known issues / not verified
+- `/impeccable init` (writes `PRODUCT.md`) not run yet. The new skill appears in Claude Code only after
+  reloading or starting a new session. Impeccable telemetry is on by default (`npx impeccable telemetry off`
+  to disable) – this conflicts with nothing in the app, which ships none of it.
+
+---
+
 ## 2026-12-21 – UI/UX audit and fixes
 
 **Requested by:** user. Audit the whole app's UI/UX and fix identifiable issues without changing
