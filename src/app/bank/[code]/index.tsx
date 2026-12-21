@@ -5,6 +5,7 @@ import { toParam } from '@/components/branch-list';
 import {
   Button,
   ButtonRow,
+  Callout,
   Card,
   CardTitle,
   CopiedNote,
@@ -26,11 +27,12 @@ function Related({ title, banks, note }: { title: string; banks: RelatedBank[]; 
   if (!banks.length) return null;
   return (
     <>
-      <Heading>{title}</Heading>
+      <Heading icon="bank">{title}</Heading>
       <Note>{note}</Note>
       {banks.map((b) => (
         <ListRow
           key={b.code}
+          icon="bank"
           title={displayValue(b.name)}
           subtitle={plural(b.count, 'IFSC', 'IFSCs')}
           detail={b.code}
@@ -66,7 +68,7 @@ function Profile({ bank }: { bank: BankProfile }) {
         note="Some of this bank’s IFSCs are issued under these banks’ codes, per the release’s sub-member (sublet) list."
       />
 
-      <Heading>Published SWIFT/BIC codes</Heading>
+      <Heading icon="globe">Published SWIFT/BIC codes</Heading>
       {bank.swiftCodes.length === 0 ? (
         <Note>{NOT_LISTED} – the dataset publishes no SWIFT/BIC for this bank.</Note>
       ) : (
@@ -75,7 +77,8 @@ function Profile({ bank }: { bank: BankProfile }) {
             {bank.swiftCodes.slice(0, 20).map((s) => (
               <Button
                 key={s.swift}
-                label={copied === `SWIFT/BIC ${s.swift}` ? 'Copied ✓' : `${s.swift} (${s.count})`}
+                label={copied === `SWIFT/BIC ${s.swift}` ? 'Copied' : `${s.swift} (${s.count})`}
+                icon={copied === `SWIFT/BIC ${s.swift}` ? 'check' : 'copy'}
                 accessibilityLabel={`Copy SWIFT/BIC ${s.swift}, listed for ${plural(s.count, 'branch', 'branches')}`}
                 onPress={() => copy(`SWIFT/BIC ${s.swift}`, s.swift)}
               />
@@ -90,10 +93,11 @@ function Profile({ bank }: { bank: BankProfile }) {
         </>
       )}
 
-      <Heading>Browse branches by state</Heading>
+      <Heading icon="branch">Browse branches by state</Heading>
       {bank.states.map((s) => (
         <ListRow
           key={s.name ?? '~'}
+          icon="branch"
           title={s.name ?? `State ${NOT_LISTED}`}
           subtitle={plural(s.count, 'branch', 'branches')}
           hint="Shows districts in this state"
@@ -115,9 +119,13 @@ export default function BankProfileScreen() {
     <Screen>
       <Stack.Screen options={{ title: code }} />
       {profile.status === 'error' ? (
-        <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
+        <Callout tone="danger" title="Couldn’t read the offline directory">
+          This is a problem reading app storage, not a search result. Close and reopen the app, then try again.
+        </Callout>
       ) : profile.status === 'done' ? (
-        <Note>Bank code {code} isn’t in this dataset.</Note>
+        <Callout tone="accent" icon="noResults" title="Not found in this dataset">
+          {`Bank code ${code} isn’t in this dataset.`}
+        </Callout>
       ) : (
         <Loading />
       )}

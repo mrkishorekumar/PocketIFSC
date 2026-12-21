@@ -1,12 +1,14 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { AccessibilityInfo, Alert, Linking, Share, View } from 'react-native';
+import { AccessibilityInfo, Alert, Linking, Share, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Icon } from '@/components/icon';
 import {
   Button,
   ButtonRow,
+  Callout,
   Card,
   CardTitle,
   CopiedNote,
@@ -18,10 +20,11 @@ import {
   Screen,
   useCopyFeedback,
 } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { IconSize, Spacing } from '@/constants/theme';
 import { DATASET_RELEASE } from '@/data/dataset-meta';
 import { useAsync } from '@/hooks/use-async';
 import { describeDataDate, useDatasetMeta } from '@/hooks/use-dataset-meta';
+import { useTheme } from '@/hooks/use-theme';
 import { useReviewedSaved, useUserData } from '@/hooks/user-data';
 import { dialableNumber, formatShareCard, paymentSupport } from '@/lib/branch-format';
 import { describeBankType } from '@/lib/directory';
@@ -36,7 +39,8 @@ import {
   setSavedLabel,
 } from '@/lib/user-store';
 
-const READ_ERROR = 'Couldn’t read the offline directory. Close and reopen the app, then try again.';
+const READ_ERROR_TITLE = 'Couldn’t read the offline directory';
+const READ_ERROR = 'This is a problem reading app storage, not a search result. Close and reopen the app, then try again.';
 
 function formatChangeValue(change: FieldChange, value: string | number | null): string {
   if (change.key === 'flags') {
@@ -52,12 +56,16 @@ function formatChangeValue(change: FieldChange, value: string | number | null): 
 function SavedNotice({ saved, branch }: { saved: ReviewedSaved; branch: Branch | null }) {
   const { write } = useUserData();
   if (saved.status.kind === 'unchanged') {
-    return <Note tone="accent">★ Saved{saved.label ? ` as “${saved.label}”` : ''}. Matches this data version.</Note>;
+    return (
+      <Callout tone="accent" icon="starFilled">
+        {`Saved${saved.label ? ` as “${saved.label}”` : ''}. Matches this data version.`}
+      </Callout>
+    );
   }
   if (saved.status.kind === 'not-listed') {
     return (
       <Card>
-        <Heading>Not listed in this data version</Heading>
+        <Heading icon="warning">Not listed in this data version</Heading>
         <Note>
           You saved this IFSC from data {saved.snapshotRelease}, but this version of the dataset doesn’t list it. That
           doesn’t mean the branch has closed, and no replacement code is implied. Check with the bank before using it.
@@ -69,7 +77,7 @@ function SavedNotice({ saved, branch }: { saved: ReviewedSaved; branch: Branch |
   const changes = saved.status.changes;
   return (
     <Card>
-      <Heading>Details changed since you saved this</Heading>
+      <Heading icon="warning">Details changed since you saved this</Heading>
       <Note>
         Compared with your saved copy (data {saved.snapshotRelease}), this data version lists {changes.length}{' '}
         {changes.length === 1 ? 'change' : 'changes'}:
@@ -86,6 +94,7 @@ function SavedNotice({ saved, branch }: { saved: ReviewedSaved; branch: Branch |
       {branch && (
         <Button
           label="Update saved copy"
+          icon="update"
           accessibilityHint="Replaces your saved copy with the details shown here. Your label is kept."
           onPress={() =>
             write(async (db) => {
@@ -109,8 +118,10 @@ function SaveControls({ branch, saved }: { branch: Branch | null; saved: Reviewe
     if (!branch) return null;
     return (
       <View style={{ gap: Spacing.two }}>
-        <Heading>Save on this device</Heading>
+        <Heading icon="star">Save on this device</Heading>
         <Field
+          icon="label"
+          onClear={() => setLabel('')}
           accessibilityLabel="Optional label"
           accessibilityHint="For example Rent or Mum’s account"
           placeholder="Optional label, e.g. Rent"
@@ -119,7 +130,9 @@ function SaveControls({ branch, saved }: { branch: Branch | null; saved: Reviewe
           maxLength={60}
         />
         <Button
-          label="★ Save branch"
+          label="Save branch"
+          icon="star"
+          primary
           accessibilityLabel="Save branch"
           accessibilityHint="Keeps this branch in the Saved tab on this device"
           onPress={() =>
@@ -136,8 +149,10 @@ function SaveControls({ branch, saved }: { branch: Branch | null; saved: Reviewe
 
   return (
     <View style={{ gap: Spacing.two }}>
-      <Heading>Saved on this device</Heading>
+      <Heading icon="starFilled">Saved on this device</Heading>
       <Field
+        icon="label"
+        onClear={() => setLabel('')}
         accessibilityLabel="Label for this saved branch"
         placeholder="Optional label"
         value={shownLabel}
@@ -147,6 +162,7 @@ function SaveControls({ branch, saved }: { branch: Branch | null; saved: Reviewe
       <ButtonRow>
         <Button
           label="Save label"
+          icon="check"
           disabled={label === null || label.trim() === (saved.label ?? '')}
           onPress={() =>
             write(async (db) => {
@@ -158,6 +174,7 @@ function SaveControls({ branch, saved }: { branch: Branch | null; saved: Reviewe
         />
         <Button
           label="Remove from saved"
+          icon="trash"
           danger
           onPress={() =>
             Alert.alert('Remove saved branch?', `${ifsc} will be removed from this device.`, [
@@ -186,6 +203,7 @@ function Phone({ contact }: { contact: string | null }) {
       {tel ? (
         <Button
           label="Call"
+          icon="call"
           accessibilityLabel={`Call ${contact}`}
           accessibilityHint="Opens the phone app"
           onPress={() => Linking.openURL(tel)}
@@ -203,14 +221,14 @@ function BankRelation({ branch }: { branch: Branch }) {
   if (branch.sponsorCode) {
     return (
       <Card>
-        <Heading>Sub-member bank</Heading>
+        <Heading icon="bank">Sub-member bank</Heading>
         <Note>
           This IFSC uses the code of {displayValue(branch.sponsorName)} ({branch.sponsorCode}) but belongs to{' '}
           {displayValue(branch.bankProfileName)} ({branch.bankCode}), per the release’s sub-member (sublet) list.
         </Note>
         <ButtonRow>
-          <Button label={`${branch.bankCode} profile`} onPress={() => openBank(branch.bankCode)} />
-          <Button label={`Sponsor ${branch.sponsorCode}`} onPress={() => openBank(branch.sponsorCode!)} />
+          <Button label={`${branch.bankCode} profile`} icon="bank" onPress={() => openBank(branch.bankCode)} />
+          <Button label={`Sponsor ${branch.sponsorCode}`} icon="bank" onPress={() => openBank(branch.sponsorCode!)} />
         </ButtonRow>
       </Card>
     );
@@ -225,12 +243,18 @@ function BankRelation({ branch }: { branch: Branch }) {
           list doesn’t cover this IFSC, so no affiliation is shown.
         </Note>
       )}
-      <Button label="Bank profile" accessibilityHint="Opens the bank profile and branch browser" onPress={() => openBank(branch.bankCode)} />
+      <Button
+        label="Bank profile"
+        icon="bank"
+        accessibilityHint="Opens the bank profile and branch browser"
+        onPress={() => openBank(branch.bankCode)}
+      />
     </Detail>
   );
 }
 
 function BranchDetails({ branch, saved, dataDate }: { branch: Branch; saved?: ReviewedSaved; dataDate: string | null }) {
+  const theme = useTheme();
   const { copied, copy } = useCopyFeedback();
   const share = () =>
     Share.share({ message: formatShareCard(branch, dataDate), title: `${displayValue(branch.bankName)} ${branch.ifsc}` });
@@ -243,7 +267,8 @@ function BranchDetails({ branch, saved, dataDate }: { branch: Branch; saved?: Re
         <Detail label="IFSC" value={branch.ifsc} mono />
         <Button
           primary
-          label={copied === 'IFSC' ? 'Copied ✓' : 'Copy IFSC'}
+          label={copied === 'IFSC' ? 'Copied' : 'Copy IFSC'}
+          icon={copied === 'IFSC' ? 'check' : 'copy'}
           accessibilityLabel={copied === 'IFSC' ? `Copied IFSC ${branch.ifsc}` : `Copy IFSC ${branch.ifsc}`}
           accessibilityHint="Copies the code to the clipboard"
           onPress={() => copy('IFSC', branch.ifsc)}
@@ -251,17 +276,19 @@ function BranchDetails({ branch, saved, dataDate }: { branch: Branch; saved?: Re
         <CopiedNote copied={copied} />
         <ButtonRow>
           <Button
-            label={copied === 'MICR' ? 'Copied ✓' : 'Copy MICR'}
+            label={copied === 'MICR' ? 'Copied' : 'Copy MICR'}
+            icon={copied === 'MICR' ? 'check' : 'copy'}
             disabled={!branch.micr}
             accessibilityHint={branch.micr ? undefined : 'MICR not listed'}
             onPress={() => branch.micr && copy('MICR', branch.micr)}
           />
           <Button
-            label={copied === 'Address' ? 'Copied ✓' : 'Copy address'}
+            label={copied === 'Address' ? 'Copied' : 'Copy address'}
+            icon={copied === 'Address' ? 'check' : 'copy'}
             disabled={!branch.address}
             onPress={() => branch.address && copy('Address', [branch.address, branch.location].filter(Boolean).join(', '))}
           />
-          <Button label="Share" accessibilityHint="Shares bank, branch, codes and address as text" onPress={share} />
+          <Button label="Share" icon="share" accessibilityHint="Shares bank, branch, codes and address as text" onPress={share} />
         </ButtonRow>
       </Card>
 
@@ -274,7 +301,8 @@ function BranchDetails({ branch, saved, dataDate }: { branch: Branch; saved?: Re
         <Detail label="SWIFT/BIC (published)" value={branch.swift} mono>
           {branch.swift && (
             <Button
-              label={copied === 'SWIFT/BIC' ? 'Copied ✓' : 'Copy SWIFT/BIC'}
+              label={copied === 'SWIFT/BIC' ? 'Copied' : 'Copy SWIFT/BIC'}
+              icon={copied === 'SWIFT/BIC' ? 'check' : 'copy'}
               onPress={() => branch.swift && copy('SWIFT/BIC', branch.swift)}
             />
           )}
@@ -283,11 +311,20 @@ function BranchDetails({ branch, saved, dataDate }: { branch: Branch; saved?: Re
       </Card>
 
       <Card>
-        <Heading>Payment systems (reported)</Heading>
+        <Heading icon="payments">Payment systems (reported)</Heading>
         {paymentSupport(branch.flags).map((p) => (
-          <View key={p.system} accessible accessibilityLabel={`${p.system}: ${p.reported ? 'reported as supported' : 'not reported'}`}>
-            <ThemedText>
-              {p.reported ? '✓' : '–'} {p.system}: {p.reported ? 'Reported' : 'Not reported'}
+          <View
+            key={p.system}
+            accessible
+            accessibilityLabel={`${p.system}: ${p.reported ? 'reported as supported' : 'not reported'}`}
+            style={styles.paymentRow}>
+            <Icon
+              name={p.reported ? 'checkFilled' : 'dash'}
+              size={IconSize.row}
+              color={p.reported ? theme.tint : theme.textSecondary}
+            />
+            <ThemedText type={p.reported ? 'bodyStrong' : 'default'} themeColor={p.reported ? 'text' : 'textSecondary'}>
+              {p.system}: {p.reported ? 'Reported' : 'Not reported'}
             </ThemedText>
           </View>
         ))}
@@ -312,7 +349,7 @@ function SavedOnly({ saved }: { saved: ReviewedSaved }) {
     <>
       <SavedNotice saved={saved} branch={null} />
       <Card>
-        <Heading>{`Your saved copy (data ${saved.snapshotRelease})`}</Heading>
+        <Heading icon="star">{`Your saved copy (data ${saved.snapshotRelease})`}</Heading>
         <Detail label="Bank" value={s.bankName} />
         <Detail label="Branch" value={s.branch} />
         <Detail label="IFSC" value={saved.ifsc} mono />
@@ -334,16 +371,20 @@ export default function BranchScreen() {
   const dataDate = describeDataDate(useDatasetMeta());
 
   let body: React.ReactNode;
-  if (branch.status === 'error') body = <Note tone="danger">{READ_ERROR}</Note>;
+  if (branch.status === 'error')
+    body = (
+      <Callout tone="danger" title={READ_ERROR_TITLE}>
+        {READ_ERROR}
+      </Callout>
+    );
   else if (branch.status !== 'done') body = <Loading />;
   else if (branch.data) body = <BranchDetails branch={branch.data} saved={saved} dataDate={dataDate} />;
   else if (saved) body = <SavedOnly saved={saved} />;
   else
     body = (
-      <>
-        <Heading>Not found in this dataset</Heading>
-        <Note>{ifsc} isn’t in the offline directory. The record may simply be absent from this dataset.</Note>
-      </>
+      <Callout tone="accent" icon="noResults" title="Not found in this dataset">
+        {`${ifsc} isn’t in the offline directory. The record may simply be absent from this dataset.`}
+      </Callout>
     );
 
   return (
@@ -353,3 +394,7 @@ export default function BranchScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  paymentRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+});

@@ -3,7 +3,18 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useDeferredValue, useState } from 'react';
 
 import { BranchSummaryRow } from '@/components/branch-list';
-import { Button, ButtonRow, EmptyState, Field, Heading, Loading, Note, PaymentFilter, Screen } from '@/components/ui';
+import {
+  Button,
+  ButtonRow,
+  Callout,
+  EmptyState,
+  Field,
+  Heading,
+  Loading,
+  Note,
+  PaymentFilter,
+  Screen,
+} from '@/components/ui';
 import { useAsync } from '@/hooks/use-async';
 import { useRecents, useUserData } from '@/hooks/user-data';
 import { describeReported } from '@/lib/branch-format';
@@ -17,10 +28,16 @@ function RecentTexts({ onPick }: { onPick: (q: string) => void }) {
   if (!texts.length) return null;
   return (
     <>
-      <Heading>Recent searches</Heading>
+      <Heading icon="history">Recent searches</Heading>
       <ButtonRow>
         {texts.map((r) => (
-          <Button key={r.query} label={r.query} accessibilityHint="Runs this search again" onPress={() => onPick(r.query)} />
+          <Button
+            key={r.query}
+            label={r.query}
+            icon="history"
+            accessibilityHint="Runs this search again"
+            onPress={() => onPick(r.query)}
+          />
         ))}
       </ButtonRow>
     </>
@@ -43,6 +60,8 @@ function Search({ initial }: { initial: string }) {
     <Screen>
       <Stack.Screen options={{ title: 'Search branches' }} />
       <Field
+        icon="search"
+        onClear={() => setText('')}
         accessibilityLabel="Search bank, branch, place or address"
         accessibilityHint="For example Canara Bank Jayanagar"
         placeholder="e.g. Canara Bank Jayanagar"
@@ -51,7 +70,6 @@ function Search({ initial }: { initial: string }) {
         onSubmitEditing={remember}
         autoCorrect={false}
         returnKeyType="search"
-        clearButtonMode="while-editing"
       />
       <PaymentFilter value={flags} onChange={setFlags} />
       {!fts && (
@@ -62,7 +80,9 @@ function Search({ initial }: { initial: string }) {
       )}
       {fts && results.status === 'loading' && <Loading label="Searching…" />}
       {results.status === 'error' && (
-        <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
+        <Callout tone="danger" title="Couldn’t read the offline directory">
+          This is a problem reading app storage, not a search result. Close and reopen the app, then try again.
+        </Callout>
       )}
       {results.status === 'done' && results.data.length === 0 && (
         <EmptyState
@@ -72,7 +92,7 @@ function Search({ initial }: { initial: string }) {
       )}
       {results.status === 'done' && results.data.length > 0 && (
         <>
-          <Heading>
+          <Heading icon="branch">
             {results.data.length >= SEARCH_LIMIT
               ? `Top ${SEARCH_LIMIT} matches – add words to narrow down`
               : `${results.data.length} matching ${results.data.length === 1 ? 'branch' : 'branches'}`}

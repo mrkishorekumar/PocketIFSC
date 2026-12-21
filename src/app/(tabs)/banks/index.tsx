@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { EmptyState, Field, ListRow, ListScreen, Loading, Note, Segmented } from '@/components/ui';
+import { Callout, EmptyState, Field, ListRow, ListScreen, Loading, Note, Segmented } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { type BankSummary, CO_OPERATIVE_TYPES, describeBankType, filterBanks, listBanks } from '@/lib/directory';
@@ -45,12 +45,13 @@ export default function BanksScreen() {
         ListHeaderComponent={
           <View style={{ gap: Spacing.three, marginBottom: Spacing.three }}>
             <Field
+              icon="search"
+              onClear={() => setText('')}
               accessibilityLabel="Filter banks by name or code"
               placeholder="Bank name or 4-letter code"
               value={text}
               onChangeText={setText}
               autoCorrect={false}
-              clearButtonMode="while-editing"
             />
             <Segmented label="Bank kind" options={KINDS} value={kind} onChange={setKind} />
             {kind === 'sublet' && (
@@ -61,7 +62,9 @@ export default function BanksScreen() {
             )}
             {banks.status === 'loading' && <Loading label="Loading banks…" />}
             {banks.status === 'error' && (
-              <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
+              <Callout tone="danger" title="Couldn’t read the offline directory">
+                This is a problem reading app storage, not a search result. Close and reopen the app, then try again.
+              </Callout>
             )}
             {banks.status === 'done' && (
               <Note>
@@ -72,11 +75,16 @@ export default function BanksScreen() {
         }
         ListEmptyComponent={
           banks.status === 'done' ? (
-            <EmptyState title="No banks match" hint="Try a shorter name, the 4-letter code, or the All filter." />
+            <EmptyState
+              icon="bank"
+              title="No banks match"
+              hint="Try a shorter name, the 4-letter code, or the All filter."
+            />
           ) : undefined
         }
         renderItem={({ item }) => (
           <ListRow
+            icon="bank"
             title={item.name ?? `Name ${NOT_LISTED}`}
             subtitle={bankSubtitle(item)}
             detail={item.subletCount > 0 ? `${item.code} · ${item.subletCount.toLocaleString('en-IN')} IFSCs under a sponsor’s code` : item.code}

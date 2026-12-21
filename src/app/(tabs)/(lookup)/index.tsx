@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 
 import { BranchSummaryRow, openBranch } from '@/components/branch-list';
-import { ThemedText } from '@/components/themed-text';
 import {
   Button,
   ButtonRow,
+  Callout,
   Card,
   CardTitle,
   CopiedNote,
@@ -21,7 +21,7 @@ import {
   Segmented,
   useCopyFeedback,
 } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Spacing, Typography } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { describeDataDate, useDatasetMeta } from '@/hooks/use-dataset-meta';
 import { useTheme } from '@/hooks/use-theme';
@@ -61,25 +61,24 @@ const READ_ERROR: Status = {
 };
 
 function StatusBlock({ status }: { status: Status | null }) {
-  const theme = useTheme();
   const announcement = status?.title ? `${status.title}. ${status.text}` : null;
   useEffect(() => {
     if (announcement) AccessibilityInfo.announceForAccessibility(announcement);
   }, [announcement]);
   if (!status) return null;
-  return (
-    <View style={{ gap: Spacing.one }}>
-      {status.title && (
-        <ThemedText
-          type="smallBold"
-          accessibilityRole={status.tone === 'danger' ? 'alert' : 'text'}
-          style={{ color: status.tone === 'danger' ? theme.danger : theme.text }}>
-          {status.title}
-        </ThemedText>
-      )}
-      {status.busy ? <Loading label={status.text} /> : <Note>{status.text}</Note>}
-    </View>
-  );
+  // A problem with the input or with app storage is boxed and tinted; ordinary guidance
+  // ("keep typing", "searching") stays quiet text so it never looks like an error.
+  if (status.title) {
+    return (
+      <Callout
+        tone={status.tone === 'danger' ? 'danger' : 'accent'}
+        icon={status.tone === 'danger' ? 'warning' : 'info'}
+        title={status.title}>
+        {status.text}
+      </Callout>
+    );
+  }
+  return status.busy ? <Loading label={status.text} /> : <Note>{status.text}</Note>;
 }
 
 function useRememberSearch(kind: RecentKind, query: string | null) {
@@ -151,7 +150,8 @@ function BranchQuickCard({ branch, dataDate }: { branch: Branch; dataDate: strin
       <Detail label="IFSC" value={branch.ifsc} mono />
       <Detail label="MICR" value={branch.micr} mono />
       <Button
-        label={copied ? 'Copied ✓' : 'Copy IFSC'}
+        label={copied ? 'Copied' : 'Copy IFSC'}
+        icon={copied ? 'check' : 'copy'}
         accessibilityLabel={copied ? `Copied IFSC ${branch.ifsc}` : `Copy IFSC ${branch.ifsc}`}
         accessibilityHint="Copies the code to the clipboard"
         onPress={() => copy('IFSC', branch.ifsc)}
@@ -160,6 +160,7 @@ function BranchQuickCard({ branch, dataDate }: { branch: Branch; dataDate: strin
       <CopiedNote copied={copied && `IFSC ${branch.ifsc}`} />
       <Button
         label="All details, share and save"
+        icon="document"
         accessibilityHint="Opens every detail for this branch"
         onPress={() => openBranch(branch.ifsc)}
       />
@@ -241,13 +242,14 @@ function MicrLookup({ code }: { code: string }) {
       />
       {state.kind === 'found' && (
         <>
-          <Heading>
+          <Heading icon="branch">
             {state.results.length === 1
               ? `1 branch lists MICR ${state.code}`
               : `${state.results.length} branches list MICR ${state.code}`}
           </Heading>
           <Button
-            label={copied ? 'Copied ✓' : 'Copy MICR'}
+            label={copied ? 'Copied' : 'Copy MICR'}
+            icon={copied ? 'check' : 'copy'}
             accessibilityLabel={`Copy MICR ${state.code}`}
             onPress={() => copy('MICR', state.code)}
           />
@@ -279,7 +281,7 @@ function SwiftLookup({ code }: { code: string }) {
       />
       {state.kind === 'found' && (
         <>
-          <Heading>
+          <Heading icon="globe">
             {state.truncated
               ? `First ${state.results.length} branches listing this SWIFT/BIC`
               : `${state.results.length} ${state.results.length === 1 ? 'branch lists' : 'branches list'} this SWIFT/BIC`}
@@ -289,7 +291,8 @@ function SwiftLookup({ code }: { code: string }) {
             {codes.slice(0, 12).map((swift) => (
               <Button
                 key={swift}
-                label={copied === `SWIFT/BIC ${swift}` ? 'Copied ✓' : `Copy ${swift}`}
+                label={copied === `SWIFT/BIC ${swift}` ? 'Copied' : `Copy ${swift}`}
+                icon={copied === `SWIFT/BIC ${swift}` ? 'check' : 'copy'}
                 accessibilityLabel={`Copy SWIFT/BIC ${swift}`}
                 onPress={() => copy(`SWIFT/BIC ${swift}`, swift)}
               />
@@ -314,12 +317,13 @@ function RecentCodes({ onPick }: { onPick: (mode: Mode, query: string) => void }
   if (!codes.length) return null;
   return (
     <View style={{ gap: Spacing.two }}>
-      <Heading>Recent lookups</Heading>
+      <Heading icon="history">Recent lookups</Heading>
       <ButtonRow>
         {codes.map((r) => (
           <Button
             key={`${r.kind}:${r.query}`}
             label={r.kind === 'ifsc' ? r.query : `${r.kind.toUpperCase()} ${r.query}`}
+            icon="history"
             accessibilityHint="Looks this code up again"
             onPress={() => onPick(r.kind as Mode, r.query)}
           />
@@ -347,7 +351,12 @@ function Lookup({ initialMode, initialQuery }: { initialMode: Mode; initialQuery
               href="/about"
               accessibilityRole="link"
               accessibilityLabel="About and data source"
-              style={{ color: theme.tint, fontSize: 17, paddingVertical: Spacing.two, paddingLeft: Spacing.two }}>
+              style={{
+                color: theme.tint,
+                ...Typography.heading,
+                paddingVertical: Spacing.two,
+                paddingLeft: Spacing.two,
+              }}>
               About
             </Link>
           ),
@@ -364,6 +373,8 @@ function Lookup({ initialMode, initialQuery }: { initialMode: Mode; initialQuery
       />
       <Field
         mono
+        icon="code"
+        onClear={() => setInput('')}
         accessibilityLabel={FIELD_LABEL[mode]}
         accessibilityHint={`Type or paste a ${FIELD_LABEL[mode]}`}
         value={input}
@@ -377,10 +388,10 @@ function Lookup({ initialMode, initialQuery }: { initialMode: Mode; initialQuery
       <ButtonRow>
         <Button
           label="Paste"
+          icon="paste"
           accessibilityHint={`Pastes a ${FIELD_LABEL[mode]} from the clipboard`}
           onPress={async () => setInput(NORMALIZE[mode](await Clipboard.getStringAsync()))}
         />
-        {input.length > 0 && <Button label="Clear" accessibilityHint="Clears the field" onPress={() => setInput('')} />}
       </ButtonRow>
       {mode === 'ifsc' && <IfscLookup code={code} />}
       {mode === 'micr' && <MicrLookup code={code} />}

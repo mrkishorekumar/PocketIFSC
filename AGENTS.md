@@ -68,7 +68,13 @@ npm run smoke:android      # if an Android emulator/device is available (after a
 ```
 
 Individual steps: `npm run typecheck`, `npm run lint`, `npm test`, `npm run data:check`,
-`npx expo-doctor`. `expo-doctor` needs network access; if you're offline, say so in your change-log entry.
+`npx expo-doctor`. `expo-doctor` needs network access; if you're offline, run
+`SKIP_DOCTOR=1 npm run verify` and say so in your change-log entry. Never drop a failing check silently.
+
+`npm run data:check` reads `assets/data/ifsc.db` only — no network. It fails when the database is
+missing or corrupt, when its `meta` rows disagree with `scripts/ifsc-source.json` or
+`src/data/dataset-meta.ts`, or when the data breaks a hard rule (a code stored as a number, `''`
+where a value should be `NULL`, an unusable full-text index).
 
 Typecheck and an iOS launch do **not** catch Android-only render errors. Run `smoke:android` when
 you touch navigation, native modules or icons. After adding or renaming routes, start the dev server

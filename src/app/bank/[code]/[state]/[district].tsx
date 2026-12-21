@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { BranchSummaryRow, fromParam } from '@/components/branch-list';
-import { EmptyState, Heading, ListScreen, Loading, Note, PaymentFilter } from '@/components/ui';
+import { Callout, EmptyState, Heading, ListScreen, Loading, Note, PaymentFilter } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { describeReported } from '@/lib/branch-format';
@@ -32,12 +32,14 @@ export default function DistrictBranchesScreen() {
         keyExtractor={(b) => b.ifsc}
         ListHeaderComponent={
           <View style={{ gap: Spacing.two, marginBottom: Spacing.three }}>
-            <Heading>{`${code} · ${place}`}</Heading>
+            <Heading icon="branch">{`${code} · ${place}`}</Heading>
             <PaymentFilter value={flags} onChange={setFlags} />
             {flags !== 0 && <Note>Filters use support reported in the dataset, not live availability.</Note>}
             {branches.status === 'loading' && <Loading />}
             {branches.status === 'error' && (
-              <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
+              <Callout tone="danger" title="Couldn’t read the offline directory">
+                This is a problem reading app storage, not a search result. Close and reopen the app, then try again.
+              </Callout>
             )}
             {count !== null && count > 0 && (
               <Note>{`${count.toLocaleString('en-IN')} ${count === 1 ? 'branch' : 'branches'}`}</Note>

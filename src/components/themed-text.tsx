@@ -1,58 +1,28 @@
 import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import { Fonts, ThemeColor, Typography, type TypographyRole } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'cardTitle' | 'link' | 'code';
+  type?: TypographyRole | 'default' | 'link' | 'code';
   themeColor?: ThemeColor;
 };
 
+/** `default` is the old name for the body role; both are kept so call sites read either way. */
+const ROLE = { ...Typography, default: Typography.body } as const;
+
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
+  const role = type === 'link' || type === 'code' ? styles[type] : ROLE[type];
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  return <Text style={[{ color: theme[themeColor ?? 'text'] }, role, style]} {...rest} />;
 }
 
 const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 500,
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 700,
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
-  },
-  // The name of the thing a card is about (bank, branch). One step above `default`,
-  // several below `subtitle`, so cards keep a clear hierarchy without shouting.
-  cardTitle: {
-    fontSize: 22,
-    lineHeight: 30,
-    fontWeight: 700,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
-  },
-  link: {
-    fontSize: 16,
-    lineHeight: 24,
-  },
+  link: Typography.body,
   code: {
     fontFamily: Fonts.mono,
+    // The monospace face is the platform's, not Inter, so it still takes a weight directly.
     fontWeight: Platform.select({ android: 700 }) ?? 500,
     fontSize: 12,
   },

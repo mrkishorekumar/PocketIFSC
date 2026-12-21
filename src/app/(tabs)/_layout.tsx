@@ -9,7 +9,7 @@ export default function TabsLayout() {
     <NativeTabs>
       <NativeTabs.Trigger name="(lookup)">
         <NativeTabs.Trigger.Label>Lookup</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="number" md="pin" />
+        <NativeTabs.Trigger.Icon sf="number" md="numbers" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="search">
         <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>

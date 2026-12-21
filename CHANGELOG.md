@@ -24,6 +24,151 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-22 – Restore the missing setup, verify and data-check scripts
+
+**Requested by:** user, following the UI/UX pass: add the scripts `AGENTS.md` and `package.json`
+reference but the repo does not contain.
+
+### Changes
+- `scripts/check-db.mjs` (new) – `npm run data:check`. Reads `assets/data/ifsc.db` with `node:sqlite`
+  and no network: file present and plausibly sized, `PRAGMA integrity_check`, every table and index
+  the app's adapter requires, every `meta` row, and agreement between the database, the pin in
+  `scripts/ifsc-source.json` and the generated `src/data/dataset-meta.ts` constants. A stale trio is
+  how a build ships data the About screen misdescribes.
+- `scripts/check-db.mjs` – also enforces the hard rules against the real data: row counts match the
+  `meta` counters, IFSC/MICR/SWIFT are stored as `text` (not numbers), every MICR is 9 characters,
+  every IFSC is 4 letters then `0` then 6 characters, no nullable column holds `''`, an exact IFSC
+  lookup returns its row, and a full-text search returns the branch it names.
+- `scripts/setup.sh` (new) – `npm run setup`. Sources nvm itself, installs and selects the `.nvmrc`
+  version **for that shell only** (never `nvm alias default`), warns on a version mismatch, runs
+  `npm ci`, then the bundled-DB check. Non-interactive and re-runnable.
+- `scripts/verify.sh` (new) – `npm run verify`. Runs data:check → typecheck → lint → `jest --ci` →
+  expo-doctor, printing a banner per step and stopping at the first failure. `SKIP_DOCTOR=1` skips
+  only the one step that needs network, and says so in its output so it cannot pass unnoticed.
+- `AGENTS.md` – documented `SKIP_DOCTOR=1` for offline runs and what `data:check` actually checks.
+  The surrounding instructions were already correct; only these two points were missing.
+
+### Checks
+- `npm run data:check` ✅ – 1,83,214 branches, 1,408 bank codes, release v2.0.62, schema 2.
+- `SKIP_DOCTOR=1 npm run verify` ✅ – data:check, typecheck, lint and 52/52 tests all pass.
+- `npm run verify` (full) ❌ at the expo-doctor step, as expected: the pre-existing patch drift in
+  `expo`, `expo-router` and `jest-expo`. This was the point of running it – it confirms the
+  stop-at-first-failure path reports the step by name and exits non-zero.
+- Negative test on `data:check`: `DATASET_RELEASE` was temporarily set to a wrong value and the check
+  failed with "DATASET_RELEASE is v9.9.9 but the database holds v2.0.62". The file was restored.
+- `bash -n` ✅ on both shell scripts.
+
+### Known issues / not verified
+- **`scripts/setup.sh` was not run end to end.** Its first real action is `npm ci`, which deletes
+  `node_modules` before reinstalling, and npm cannot reach the registry from this machine
+  (`UNABLE_TO_GET_ISSUER_CERT_LOCALLY`), so running it would have left the checkout unbuildable. Only
+  its syntax and its nvm/Node selection were exercised. Run it on a machine with working npm access
+  before trusting it.
+- `npm run verify` still fails on this machine for the pre-existing expo-doctor drift. Fixing that
+  needs `npx expo install --check`, which needs the registry.
+- `scripts/android-smoke.sh` was already present and is unchanged; it still needs a release APK and a
+  running emulator, neither of which was available.
+- The first-char survey behind the MICR check: no MICR in this release starts with `0`, and one reads
+  `X`, so the check asserts length rather than a leading zero or digits-only. The importer's own unit
+  test still covers the leading-zero case with a fixture.
+
+---
+
+## 2026-12-22 – Inter type system, real icons, and a UI polish pass
+
+**Requested by:** user. Act as a senior RN/Expo developer and UI/UX designer: use the Impeccable and
+Expo skills to audit the app, then implement the UI/UX improvements (Inter font system, icons,
+spacing, states, accessibility) without breaking any behaviour.
+
+### Changes
+- `assets/fonts/` (new) – Inter 400/500/600/700 as static TTFs, plus `Inter-OFL.txt`. The files were
+  extracted from the published `@expo-google-fonts/inter` tarball and vendored rather than installed:
+  npm cannot reach the registry from this machine (TLS: `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`), and
+  bundling the files keeps the app offline-only with no new dependency.
+- `src/constants/theme.ts` – added `FontFamily`, `InterFonts` and a `Typography` role scale
+  (`title`, `subtitle`, `cardTitle`, `heading`, `body`, `bodyStrong`, `button`, `small`, `smallBold`,
+  `label`). Each role names a weight-specific Inter family and sets no `fontWeight`, because Android
+  does not synthesise weights for a custom font – asking for 700 on `Inter_400Regular` renders regular
+  there and bold on iOS, so the two platforms would have drifted.
+- `src/constants/theme.ts` – added `border`, `dangerSurface` and `accentSurface` colours (both schemes),
+  `IconSize`, `CardShadow`, `TabularNumbers`, and a `Spacing.twoHalf` (12) step. Contrast of every new
+  text-on-surface pair was computed: 5.4–6.2:1, all clearing WCAG AA.
+- `src/constants/theme.ts` – codes (IFSC/MICR/SWIFT) deliberately stay in the platform monospace face;
+  they are compared character by character, so a fixed advance beats matching Inter.
+- `src/components/themed-text.tsx` – `type` now maps onto the `Typography` roles, so no screen sets a
+  size or weight by hand. The old `default` name still works, so no call site had to change.
+- `src/app/_layout.tsx` – loads the four Inter files with `useFonts` and holds the splash screen until
+  they are in memory, so nothing paints in the system face and then reflows. A font error hides the
+  splash anyway rather than trapping the user, falling back to the system face.
+- `src/app/_layout.tsx` – navigation chrome (header, card and border colours, header title font) now
+  comes from the app palette instead of React Navigation's stock light/dark theme, so headers match
+  the screens under them.
+- `src/components/icon.tsx` (new) – one semantic icon vocabulary (`search`, `copy`, `star`, `warning`…)
+  drawn by `expo-symbols`: SF Symbols on iOS, Material Symbols on Android/web. Both fonts are already
+  bundled in the app, so icons need no network and no new dependency. Icons are marked decorative,
+  since the control or row around them already carries the label.
+- `src/components/ui.tsx` – replaced the Unicode glyphs that stood in for icons (`★`, `✓`, `–`, `⚠`)
+  with real icons throughout; `Button` gained an `icon` prop and a consistent `button` type label,
+  and a destructive button now carries a danger outline instead of only a red word.
+- `src/components/ui.tsx` – `Field` gained a focus state (the existing border changes colour, so
+  nothing reflows), an optional leading icon, and a cross-platform clear button. `clearButtonMode` is
+  iOS-only, so Android had no way to clear the search and bank filters at all.
+- `src/components/ui.tsx` – new `Callout` for messages that must be noticed (failed reads, saved
+  entries that no longer match the data): tinted surface, icon and title, replacing plain red text.
+- `src/components/ui.tsx` – `Card` and `ListRow` gained a hairline border (plus a soft offset shadow
+  on cards), so a surface no longer separates from the page by a near-identical fill alone; `ListRow`
+  gained a leading icon slot and a trailing chevron; `EmptyState` gained an icon and centred layout;
+  `Segmented` became a real segmented track instead of loose pills.
+- `src/components/ui.tsx` – `Detail` labels moved to the new 13pt `label` role, so a label no longer
+  looks like the value next to it, and counts render with tabular numerals.
+- `src/app/(tabs)/(lookup)/index.tsx` – invalid-format and storage-read problems render as a `Callout`;
+  guidance ("keep typing", "searching") stays quiet text so it never reads as an error. The separate
+  "Clear" button went away in favour of the field's own clear control. Icons on paste, copy, recents.
+- `src/app/(tabs)/search/index.tsx`, `banks/index.tsx` – search fields gained a leading icon and a
+  working clear button on Android; read errors became callouts; empty states gained icons.
+- `src/app/(tabs)/saved/index.tsx` – the `⚠` prefix on a changed/not-listed entry became a warning
+  icon on the row itself; the "nothing saved yet" note became a proper empty state; clear actions
+  gained a trash icon.
+- `src/app/branch/[ifsc].tsx` – payment-system rows use check/dash icons instead of `✓`/`–`; "★ Save
+  branch" became a primary button with a star icon; share, call, copy, update and remove gained icons;
+  the not-found and read-error states became callouts.
+- `src/app/bank/[code]/**`, `src/app/about.tsx` – section headings gained icons, list rows gained
+  leading icons, and read errors became callouts.
+- `src/app/(tabs)/_layout.tsx` – the Lookup tab's Android icon was `pin` against `number` on iOS; it
+  is now `numbers`, so the two platforms show the same idea.
+- `src/types/assets.d.ts` – declared `*.ttf` so the font requires typecheck.
+
+No business logic, query, navigation, data or storage code was touched: the diff is confined to
+`src/components`, `src/constants`, `src/app` and the new font assets.
+
+### Checks
+- typecheck ✅ · lint ✅ (0 problems) · tests ✅ (52/52) · export ✅ (`npx expo export --platform all`
+  bundles iOS and Android, with all four Inter files and the Material Symbols font listed as assets).
+- expo-doctor ❌ 19/20 – the one failure is pre-existing patch drift (`expo`, `expo-router`,
+  `jest-expo` behind the SDK's pinned patches). Unrelated to this change and unfixable here, since npm
+  cannot reach the registry from this machine.
+- `npm run verify`, `npm run setup`, `npm run data:check` and `npm run smoke:android` ❌ could not run:
+  `scripts/verify.sh`, `scripts/setup.sh`, `scripts/check-db.mjs` and `scripts/android-smoke.sh`'s
+  companions are missing from the repo (only `android-smoke.sh`, `build-ifsc-db.mjs` and
+  `ifsc-source.json` are present). Pre-existing gap, not introduced here. The individual checks above
+  were run directly instead.
+
+### Known issues / not verified
+- **Nothing was verified at runtime or visually.** Xcode on this machine is not set up, so no iOS
+  simulator could be attached, and no Android emulator was available. Fonts, icons, focus rings,
+  callouts and the segmented control are verified only by typecheck, lint and a successful bundle.
+  A device or simulator pass is still needed – in particular the Android `SymbolView` path, which
+  renders Material Symbols from a font loaded at runtime and shows an empty box until it is ready.
+- `android.predictiveBackGestureEnabled: false` in `app.json` still disables Android's predictive back
+  gesture. Left alone deliberately: it changes navigation behaviour, which was out of scope.
+- The splash screen's `#208AEF` does not match the app's `#1259D6` tint. Left alone as brand identity.
+- The `title`, `subtitle`, `link` and `code` text roles are still unused by any screen; they were
+  retuned to the new scale rather than removed, so the component API did not change.
+- Inter is bundled as four static weights (~1.4 MB total). Italics are not shipped, since nothing uses
+  them.
+
+---
+
 ## 2026-12-22 – Install Impeccable UI/UX skill (tooling only)
 
 **Requested by:** user. Install and configure the Impeccable design skill at project level next to the

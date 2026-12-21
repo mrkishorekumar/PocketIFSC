@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { View } from 'react-native';
 
 import { fromParam, toParam } from '@/components/branch-list';
-import { EmptyState, Heading, ListRow, ListScreen, Loading, Note } from '@/components/ui';
+import { Callout, EmptyState, Heading, ListRow, ListScreen, Loading } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { listDistricts } from '@/lib/directory';
@@ -24,10 +24,12 @@ export default function DistrictsScreen() {
         keyExtractor={(d) => d.name ?? '~'}
         ListHeaderComponent={
           <View style={{ gap: Spacing.two, marginBottom: Spacing.three }}>
-            <Heading>{`${code} · ${stateName}: choose a district`}</Heading>
+            <Heading icon="branch">{`${code} · ${stateName}: choose a district`}</Heading>
             {districts.status === 'loading' && <Loading />}
             {districts.status === 'error' && (
-              <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
+              <Callout tone="danger" title="Couldn’t read the offline directory">
+                This is a problem reading app storage, not a search result. Close and reopen the app, then try again.
+              </Callout>
             )}
           </View>
         }
@@ -38,6 +40,7 @@ export default function DistrictsScreen() {
         }
         renderItem={({ item }) => (
           <ListRow
+            icon="branch"
             title={item.name ?? `District ${NOT_LISTED}`}
             subtitle={`${item.count.toLocaleString('en-IN')} ${item.count === 1 ? 'branch' : 'branches'}`}
             hint="Shows branches in this district"

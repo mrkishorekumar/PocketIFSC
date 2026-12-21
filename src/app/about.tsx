@@ -12,13 +12,13 @@ export default function AboutScreen() {
 
   return (
     <Screen>
-      <Heading>Works offline</Heading>
+      <Heading icon="check">Works offline</Heading>
       <ThemedText type="small">
         Every lookup reads a branch directory built into the app. Branch data is never downloaded, and the app
         has no login, ads, analytics, or tracking, and asks for no location or other permissions.
       </ThemedText>
 
-      <Heading>Data source</Heading>
+      <Heading icon="document">Data source</Heading>
       {meta && (
         <>
           <Detail label="Release" value={meta.release} />
@@ -39,7 +39,7 @@ export default function AboutScreen() {
         that list isn’t complete. SWIFT/BIC codes are shown only where the dataset publishes them.
       </Note>
 
-      <Heading>Your data</Heading>
+      <Heading icon="star">Your data</Heading>
       <ThemedText type="small">
         Saved branches, labels and recent searches are stored only on this device and can be cleared from the
         Saved tab. When the app ships a newer dataset, saved branches are compared with it and differences are
