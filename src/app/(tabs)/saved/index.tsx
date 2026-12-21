@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
-import { AccessibilityInfo, Alert, View } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 
-import { Button, ButtonRow, Heading, ListRow, Note, Screen } from '@/components/ui';
+import { Button, ButtonRow, Heading, ListRow, Loading, Note, Screen } from '@/components/ui';
 import { DATASET_RELEASE } from '@/data/dataset-meta';
 import { useRecents, useReviewedSaved, useUserData } from '@/hooks/user-data';
 import { displayValue } from '@/lib/ifsc';
@@ -42,6 +42,7 @@ export default function SavedScreen() {
       <Note>Saved branches and recent searches stay on this device. There’s no account and nothing is uploaded.</Note>
 
       <Heading>Saved branches</Heading>
+      {(saved.status === 'loading' || saved.status === 'idle') && <Loading label="Loading saved branches…" />}
       {saved.status === 'error' && <Note tone="danger">Couldn’t read saved branches. Close and reopen the app.</Note>}
       {saved.status === 'done' && saved.data.length === 0 && (
         <Note>Nothing saved yet. Open a branch and tap “Save branch”.</Note>
@@ -83,23 +84,23 @@ export default function SavedScreen() {
       )}
 
       <Heading>Recent searches</Heading>
+      {(recents.status === 'loading' || recents.status === 'idle') && <Loading label="Loading recent searches…" />}
+      {recents.status === 'error' && <Note tone="danger">Couldn’t read recent searches. Close and reopen the app.</Note>}
       {recents.status === 'done' && recents.data.length === 0 && <Note>No recent searches.</Note>}
       {recents.status === 'done' &&
         recents.data.map((r) => (
-          <View key={`${r.kind}:${r.query}`} style={{ gap: 4 }}>
-            <ButtonRow>
-              <Button
-                label={r.kind === 'text' ? `“${r.query}”` : `${r.kind.toUpperCase()} ${r.query}`}
-                accessibilityHint="Runs this search again"
-                onPress={() => rerun(r)}
-              />
-              <Button
-                label="Remove"
-                accessibilityLabel={`Remove recent search ${r.query}`}
-                onPress={() => write((db) => removeRecent(db, r.kind, r.query))}
-              />
-            </ButtonRow>
-          </View>
+          <ButtonRow key={`${r.kind}:${r.query}`}>
+            <Button
+              label={r.kind === 'text' ? `“${r.query}”` : `${r.kind.toUpperCase()} ${r.query}`}
+              accessibilityHint="Runs this search again"
+              onPress={() => rerun(r)}
+            />
+            <Button
+              label="Remove"
+              accessibilityLabel={`Remove recent search ${r.query}`}
+              onPress={() => write((db) => removeRecent(db, r.kind, r.query))}
+            />
+          </ButtonRow>
         ))}
       {recents.status === 'done' && recents.data.length > 0 && (
         <Button

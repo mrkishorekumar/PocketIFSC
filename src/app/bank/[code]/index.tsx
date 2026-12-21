@@ -2,8 +2,20 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { toParam } from '@/components/branch-list';
-import { ThemedText } from '@/components/themed-text';
-import { Button, ButtonRow, Card, CopiedNote, Detail, Heading, ListRow, Note, Screen, useCopyFeedback } from '@/components/ui';
+import {
+  Button,
+  ButtonRow,
+  Card,
+  CardTitle,
+  CopiedNote,
+  Detail,
+  Heading,
+  ListRow,
+  Loading,
+  Note,
+  Screen,
+  useCopyFeedback,
+} from '@/components/ui';
 import { useAsync } from '@/hooks/use-async';
 import { type BankProfile, describeBankType, getBankProfile, type RelatedBank } from '@/lib/directory';
 import { displayValue, NOT_LISTED } from '@/lib/ifsc';
@@ -36,9 +48,7 @@ function Profile({ bank }: { bank: BankProfile }) {
     <Screen>
       <Stack.Screen options={{ title: bank.code }} />
       <Card>
-        <ThemedText style={{ fontSize: 22, lineHeight: 30, fontWeight: 700 }} accessibilityRole="header">
-          {bank.name ?? `Name: ${NOT_LISTED}`}
-        </ThemedText>
+        <CardTitle>{bank.name ?? `Name: ${NOT_LISTED}`}</CardTitle>
         <Detail label="Bank code" value={bank.code} mono />
         <Detail label="Reported type" value={describeBankType(bank.type)} />
         <Detail label="Branches in this dataset" value={bank.branchCount.toLocaleString('en-IN')} />
@@ -109,7 +119,7 @@ export default function BankProfileScreen() {
       ) : profile.status === 'done' ? (
         <Note>Bank code {code} isn’t in this dataset.</Note>
       ) : (
-        <Note>Loading…</Note>
+        <Loading />
       )}
     </Screen>
   );

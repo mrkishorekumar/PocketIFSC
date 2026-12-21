@@ -4,7 +4,7 @@ import { Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'cardTitle' | 'link' | 'code';
   themeColor?: ThemeColor;
 };
 
@@ -30,6 +30,13 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     fontWeight: 500,
   },
+  // The name of the thing a card is about (bank, branch). One step above `default`,
+  // several below `subtitle`, so cards keep a clear hierarchy without shouting.
+  cardTitle: {
+    fontSize: 22,
+    lineHeight: 30,
+    fontWeight: 700,
+  },
   title: {
     fontSize: 48,
     fontWeight: 600,
@@ -41,13 +48,8 @@ const styles = StyleSheet.create({
     fontWeight: 600,
   },
   link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
+    fontSize: 16,
+    lineHeight: 24,
   },
   code: {
     fontFamily: Fonts.mono,

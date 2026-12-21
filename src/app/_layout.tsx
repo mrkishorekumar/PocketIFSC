@@ -2,18 +2,21 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { Suspense, use } from 'react';
-import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
 import { UserDataProvider } from '@/hooks/user-data';
 import { assertBundledDatabase, DATABASE_NAME, prepareBundledDatabase } from '@/lib/bundled-database';
 
 function LoadingDirectory() {
   return (
-    <View style={styles.loading}>
+    // Themed, so the text is readable and there's no white flash in dark mode.
+    <ThemedView style={styles.loading}>
       <ActivityIndicator />
       <ThemedText type="small">Preparing offline bank directory…</ThemedText>
-    </View>
+    </ThemedView>
   );
 }
 
@@ -50,5 +53,5 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
 });

@@ -24,6 +24,82 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-21 – UI/UX audit and fixes
+
+**Requested by:** user. Audit the whole app's UI/UX and fix identifiable issues without changing
+any functionality or business logic.
+
+### Changes
+- `src/constants/theme.ts`: darkened the light-mode `tint` (`#1F6FEB` → `#1259D6`) and `danger`
+  (`#C62828` → `#B71C1C`) – as text they only reached 4.07:1 and 4.31:1 on `backgroundElement` /
+  `backgroundSelected`, below the WCAG AA 4.5:1 minimum. Both now clear it on every surface they
+  are used on.
+- `src/constants/theme.ts`: added an `onTint` colour (white in light mode, near-black in dark) –
+  the filled primary button used hard-coded white, which is only 2.53:1 on the dark-mode tint
+  `#58A6FF`. It is now 8.31:1.
+- `src/constants/theme.ts`: added `Radius` and `MinTouchTarget` tokens – corner radii (12/16/999)
+  and the 44pt minimum were repeated as raw numbers, so they could drift apart.
+- `src/components/ui.tsx`: `Screen` and `ListScreen` now add the bottom safe-area inset to their
+  content padding on Android – with edge-to-edge layout the last row sat under the gesture bar.
+  iOS is untouched because `contentInsetAdjustmentBehavior="automatic"` already does this there.
+- `src/components/ui.tsx`: `Button` now shrinks instead of overflowing (`flexShrink`, `maxWidth`)
+  – a long recent-search label pushed its pill past the edge of the screen on small devices.
+- `src/components/ui.tsx`: added `Loading` (spinner plus label) and `EmptyState`; busy and empty
+  states were plain grey text with no visual indicator.
+- `src/components/ui.tsx`: added `CardTitle` – the bank/branch card heading was an inline
+  `{ fontSize: 22, lineHeight: 30, fontWeight: 700 }` repeated in three screens.
+- `src/components/ui.tsx`: `Screen` now also sets `keyboardDismissMode="on-drag"`, matching
+  `ListScreen`, so scrolling dismisses the keyboard the same way everywhere.
+- `src/components/themed-text.tsx`: added the `cardTitle` type backing `CardTitle`, and removed the
+  unused `linkPrimary` type, which carried a hard-coded `#3c87f7` outside the theme. Gave the unused
+  `link` type the body line-height instead of its mismatched `lineHeight: 30` on 14px text.
+- `src/app/_layout.tsx`: the startup Suspense fallback is now a `ThemedView` – it had no background,
+  so "Preparing offline bank directory…" rendered as white-on-white in dark mode.
+- `src/app/about.tsx`: rebuilt on the shared `Screen`, `Heading`, `Detail` and `Note` primitives –
+  it had its own padding (24 vs 16 elsewhere), 8px gaps between every element, and section headings
+  the same size as body text, so it had no visual hierarchy and did not match any other screen.
+- `src/app/(tabs)/(lookup)/index.tsx`: "Searching…" now shows a spinner; the "About" header link got
+  padding so its touch target is not just the glyphs; raw `gap: 4` / `gap: 8` replaced with spacing
+  tokens; card heading uses `CardTitle`.
+- `src/app/(tabs)/search/index.tsx`: no-results is now an `EmptyState` with advice on narrowing the
+  query instead of a bare heading; "Searching…" shows a spinner.
+- `src/app/(tabs)/banks/index.tsx`: added a list empty state (filtering to nothing showed a blank
+  screen under a "0 banks" line), a loading spinner, and spacing tokens for the raw 12px values.
+- `src/app/(tabs)/saved/index.tsx`: loading and error states for saved branches and recent searches
+  – a failed read of recents silently showed nothing. Dropped a wrapper `View` that only re-wrapped
+  a `ButtonRow`.
+- `src/app/branch/[ifsc].tsx`: `CardTitle` for the bank heading, spinner while loading, spacing
+  tokens, and an `accessibilityLabel` on "★ Save branch" so the star is not read out.
+- `src/app/bank/[code]/index.tsx`, `bank/[code]/[state]/index.tsx`,
+  `bank/[code]/[state]/[district].tsx`: `CardTitle`, loading spinners, list empty states and
+  spacing tokens. The district list's "No branches match these filters." note became an empty state
+  that says which filter to turn off.
+
+No business logic, queries, routes, route params or data handling were changed; every edit is
+presentation only.
+
+### Checks
+- typecheck ✅ · lint ✅ (0 errors, 0 warnings) · tests ⚠️ 51/52 · expo-doctor ⚠️ · export ✅
+  (iOS and Android bundles) · smoke:android – see below.
+- `npm run verify` and `npm run setup` could not run: `scripts/verify.sh`, `scripts/setup.sh` and
+  `scripts/check-db.mjs` are documented in `AGENTS.md` but are not in the repository. The individual
+  steps were run instead.
+
+### Known issues / not verified
+- Pre-existing test failure, not caused by this session: `src/lib/directory.test.ts` →
+  "finds published SWIFT codes exactly…" expects `lookupSwift(db, 'sbininbb101')` to return
+  `['SBININBB101']`. Confirmed failing on a clean checkout (`git stash`) before any change here.
+- Pre-existing `expo-doctor` failure, not touched: patch-version drift on `expo` (58.1.3 vs ~58.1.4),
+  `expo-router` (58.1.0 vs ~58.1.1) and `jest-expo` (58.0.16 vs ~58.0.17). Dependencies were left
+  alone deliberately.
+- `scripts/verify.sh`, `scripts/setup.sh`, `scripts/check-db.mjs` are missing from the repo.
+- **Nothing was verified on a device or simulator.** The iOS Simulator needs Xcode set up on this
+  machine first, and the Android release build (`npx expo run:android --variant release`) was
+  stopped before it finished, so `smoke:android` never ran. Every change here is verified only by
+  typecheck, lint, the unit tests, `npx expo export` and by reading the code; the Android
+  bottom-inset fix, the keyboard-dismiss change and the contrast fixes still need a look on a real
+  screen. Contrast ratios were computed, not observed.
+
 ## 2026-12-15 – Coding style, SOLID, unit testing and multi-agent setup
 
 **Requested by:** user. Document coding style, SOLID principles and unit testing, and make the

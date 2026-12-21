@@ -10,15 +10,18 @@ import {
   Button,
   ButtonRow,
   Card,
+  CardTitle,
   CopiedNote,
   Detail,
   Field,
   Heading,
+  Loading,
   Note,
   Screen,
   Segmented,
   useCopyFeedback,
 } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { describeDataDate, useDatasetMeta } from '@/hooks/use-dataset-meta';
 import { useTheme } from '@/hooks/use-theme';
@@ -49,7 +52,7 @@ const NORMALIZE: Record<Mode, (raw: string) => string> = {
 const PLACEHOLDER: Record<Mode, string> = { ifsc: 'SBIN0000001', micr: '400002002', swift: 'SBININBB' };
 const FIELD_LABEL: Record<Mode, string> = { ifsc: 'IFSC code', micr: 'MICR code', swift: 'SWIFT or BIC code' };
 
-type Status = { title?: string; text: string; tone: 'secondary' | 'danger' };
+type Status = { title?: string; text: string; tone: 'secondary' | 'danger'; busy?: boolean };
 
 const READ_ERROR: Status = {
   title: 'Couldn’t read the offline directory',
@@ -65,7 +68,7 @@ function StatusBlock({ status }: { status: Status | null }) {
   }, [announcement]);
   if (!status) return null;
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: Spacing.one }}>
       {status.title && (
         <ThemedText
           type="smallBold"
@@ -74,7 +77,7 @@ function StatusBlock({ status }: { status: Status | null }) {
           {status.title}
         </ThemedText>
       )}
-      <Note>{status.text}</Note>
+      {status.busy ? <Loading label={status.text} /> : <Note>{status.text}</Note>}
     </View>
   );
 }
@@ -115,7 +118,7 @@ function ifscStatus(state: IfscState): Status | null {
     case 'incomplete':
       return { text: `${state.code.length} of ${IFSC_LENGTH} characters`, tone: 'secondary' };
     case 'searching':
-      return { text: 'Searching…', tone: 'secondary' };
+      return { text: 'Searching…', tone: 'secondary', busy: true };
     case 'invalid-format':
       return {
         title: 'Invalid IFSC format',
@@ -142,9 +145,7 @@ function BranchQuickCard({ branch, dataDate }: { branch: Branch; dataDate: strin
   const { copied, copy } = useCopyFeedback();
   return (
     <Card>
-      <ThemedText style={{ fontSize: 22, lineHeight: 30, fontWeight: 700 }} accessibilityRole="header">
-        {branch.bankName ?? `Bank: ${NOT_LISTED}`}
-      </ThemedText>
+      <CardTitle>{branch.bankName ?? `Bank: ${NOT_LISTED}`}</CardTitle>
       <Detail label="Branch" value={branch.branch} />
       <Detail label="Address" value={branch.address} />
       <Detail label="IFSC" value={branch.ifsc} mono />
@@ -207,7 +208,7 @@ function codeStatus(state: CodeState<unknown>, label: string, help: string): Sta
     case 'typing':
       return { text: 'Keep typing…', tone: 'secondary' };
     case 'searching':
-      return { text: 'Searching…', tone: 'secondary' };
+      return { text: 'Searching…', tone: 'secondary', busy: true };
     case 'invalid-format':
       return { title: `Invalid ${label} format`, text: state.reason, tone: 'danger' };
     case 'not-found':
@@ -312,7 +313,7 @@ function RecentCodes({ onPick }: { onPick: (mode: Mode, query: string) => void }
   const codes = recents.data.filter((r) => r.kind !== 'text').slice(0, 8);
   if (!codes.length) return null;
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: Spacing.two }}>
       <Heading>Recent lookups</Heading>
       <ButtonRow>
         {codes.map((r) => (
@@ -341,7 +342,12 @@ function Lookup({ initialMode, initialQuery }: { initialMode: Mode; initialQuery
         options={{
           title: 'Pocket IFSC',
           headerRight: () => (
-            <Link href="/about" accessibilityRole="link" accessibilityLabel="About and data source" style={{ color: theme.tint, fontSize: 17 }}>
+            // Padding widens the header link's touch target beyond the glyphs.
+            <Link
+              href="/about"
+              accessibilityRole="link"
+              accessibilityLabel="About and data source"
+              style={{ color: theme.tint, fontSize: 17, paddingVertical: Spacing.two, paddingLeft: Spacing.two }}>
               About
             </Link>
           ),

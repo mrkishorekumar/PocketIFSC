@@ -2,8 +2,10 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
+  ActivityIndicator,
   FlatList,
   type FlatListProps,
+  Platform,
   Pressable,
   ScrollView,
   type ScrollViewProps,
@@ -12,21 +14,33 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Fonts, MaxContentWidth, MinTouchTarget, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { displayValue, PaymentFlag, type PaymentSystem } from '@/lib/ifsc';
 
+/**
+ * Bottom padding so the last row clears the Android gesture bar. iOS scroll views already get
+ * this from `contentInsetAdjustmentBehavior="automatic"`, so adding it there would double up.
+ */
+function useScrollBottomInset() {
+  const insets = useSafeAreaInsets();
+  return Platform.OS === 'android' ? insets.bottom : 0;
+}
+
 export function Screen({ children, ...props }: ScrollViewProps & { children: React.ReactNode }) {
   const theme = useTheme();
+  const bottom = useScrollBottomInset();
   return (
     <ScrollView
       style={{ backgroundColor: theme.background }}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.screen}
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={[styles.screen, { paddingBottom: Spacing.three + bottom }]}
       {...props}>
       <View style={styles.inner}>{children}</View>
     </ScrollView>
@@ -36,13 +50,14 @@ export function Screen({ children, ...props }: ScrollViewProps & { children: Rea
 /** A virtualised list with the same padding and width limit as Screen, for long lists. */
 export function ListScreen<T>(props: FlatListProps<T>) {
   const theme = useTheme();
+  const bottom = useScrollBottomInset();
   return (
     <FlatList
       style={{ backgroundColor: theme.background }}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: Spacing.three + bottom }]}
       ItemSeparatorComponent={Separator}
       {...props}
     />
@@ -74,7 +89,7 @@ export function Button({
 }) {
   const theme = useTheme();
   const background = primary ? theme.tint : selected ? theme.text : theme.backgroundSelected;
-  const color = primary ? '#ffffff' : selected ? theme.background : danger ? theme.danger : theme.text;
+  const color = primary ? theme.onTint : selected ? theme.background : danger ? theme.danger : theme.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -127,6 +142,15 @@ export function Heading({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** The name of the thing a card is about (bank or branch). Announced as a heading. */
+export function CardTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <ThemedText type="cardTitle" accessibilityRole="header">
+      {children}
+    </ThemedText>
+  );
+}
+
 export function Note({ children, tone }: { children: React.ReactNode; tone?: 'danger' | 'accent' }) {
   const theme = useTheme();
   const color = tone === 'danger' ? theme.danger : tone === 'accent' ? theme.tint : theme.textSecondary;
@@ -134,6 +158,31 @@ export function Note({ children, tone }: { children: React.ReactNode; tone?: 'da
     <ThemedText type="small" style={{ color }}>
       {children}
     </ThemedText>
+  );
+}
+
+/** Busy state with a spinner, so waiting is visible and not only announced in words. */
+export function Loading({ label = 'Loading…' }: { label?: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.loadingRow} accessible accessibilityRole="progressbar" accessibilityLabel={label}>
+      <ActivityIndicator color={theme.textSecondary} />
+      <ThemedText type="small" themeColor="textSecondary">
+        {label}
+      </ThemedText>
+    </View>
+  );
+}
+
+/** What a list says when it has nothing to show, so the screen never reads as broken. */
+export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <View style={styles.empty}>
+      <ThemedText type="smallBold" accessibilityRole="header">
+        {title}
+      </ThemedText>
+      {hint ? <Note>{hint}</Note> : null}
+    </View>
   );
 }
 
@@ -313,31 +362,36 @@ const styles = StyleSheet.create({
   inner: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.three },
   list: { padding: Spacing.three, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   button: {
-    minHeight: 44,
-    minWidth: 44,
+    minHeight: MinTouchTarget,
+    minWidth: MinTouchTarget,
+    // Shrink rather than overflow the row when a label (a recent search, say) is long.
+    flexShrink: 1,
+    maxWidth: '100%',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 999,
+    borderRadius: Radius.pill,
   },
-  primaryButton: { alignSelf: 'stretch', minHeight: 52, borderRadius: 12 },
+  primaryButton: { alignSelf: 'stretch', minHeight: 52, borderRadius: Radius.element },
   primaryLabel: { fontWeight: 700, textAlign: 'center' },
-  segment: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: 999, overflow: 'hidden' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  segment: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.pill, overflow: 'hidden' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
   input: {
     fontSize: 18,
     minHeight: 52,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 12,
+    borderRadius: Radius.element,
     borderWidth: 1,
   },
   monoInput: { fontFamily: Fonts.mono, fontSize: 22, letterSpacing: 2 },
-  heading: { fontSize: 17, marginTop: Spacing.two },
-  card: { padding: Spacing.three, borderRadius: 16, gap: Spacing.three },
+  heading: { fontSize: 17, lineHeight: 24, marginTop: Spacing.two },
+  card: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.three },
   detail: { gap: Spacing.one },
-  listRow: { padding: Spacing.three, borderRadius: 12, gap: Spacing.half },
+  listRow: { padding: Spacing.three, borderRadius: Radius.element, gap: Spacing.half },
   rowTitle: { fontWeight: 700 },
   mono: { fontFamily: Fonts.mono, letterSpacing: 1 },
+  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  empty: { paddingVertical: Spacing.four, gap: Spacing.one },
 });

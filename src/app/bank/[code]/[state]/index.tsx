@@ -3,7 +3,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { View } from 'react-native';
 
 import { fromParam, toParam } from '@/components/branch-list';
-import { Heading, ListRow, ListScreen, Note } from '@/components/ui';
+import { EmptyState, Heading, ListRow, ListScreen, Loading, Note } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { listDistricts } from '@/lib/directory';
 import { NOT_LISTED } from '@/lib/ifsc';
@@ -22,13 +23,18 @@ export default function DistrictsScreen() {
         data={districts.status === 'done' ? districts.data : []}
         keyExtractor={(d) => d.name ?? '~'}
         ListHeaderComponent={
-          <View style={{ gap: 8, marginBottom: 12 }}>
+          <View style={{ gap: Spacing.two, marginBottom: Spacing.three }}>
             <Heading>{`${code} · ${stateName}: choose a district`}</Heading>
-            {districts.status === 'loading' && <Note>Loading…</Note>}
+            {districts.status === 'loading' && <Loading />}
             {districts.status === 'error' && (
               <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
             )}
           </View>
+        }
+        ListEmptyComponent={
+          districts.status === 'done' ? (
+            <EmptyState title="No districts listed" hint="This dataset lists no districts for this bank in this state." />
+          ) : undefined
         }
         renderItem={({ item }) => (
           <ListRow

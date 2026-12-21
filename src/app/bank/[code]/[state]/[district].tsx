@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { BranchSummaryRow, fromParam } from '@/components/branch-list';
-import { Heading, ListScreen, Note, PaymentFilter } from '@/components/ui';
+import { EmptyState, Heading, ListScreen, Loading, Note, PaymentFilter } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { describeReported } from '@/lib/branch-format';
 import { listBranchesInDistrict } from '@/lib/directory';
@@ -30,18 +31,26 @@ export default function DistrictBranchesScreen() {
         data={branches.status === 'done' ? branches.data : []}
         keyExtractor={(b) => b.ifsc}
         ListHeaderComponent={
-          <View style={{ gap: 8, marginBottom: 12 }}>
+          <View style={{ gap: Spacing.two, marginBottom: Spacing.three }}>
             <Heading>{`${code} · ${place}`}</Heading>
             <PaymentFilter value={flags} onChange={setFlags} />
             {flags !== 0 && <Note>Filters use support reported in the dataset, not live availability.</Note>}
-            {branches.status === 'loading' && <Note>Loading…</Note>}
+            {branches.status === 'loading' && <Loading />}
             {branches.status === 'error' && (
               <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
             )}
-            {count !== null && (
-              <Note>{count === 0 ? 'No branches match these filters.' : `${count.toLocaleString('en-IN')} ${count === 1 ? 'branch' : 'branches'}`}</Note>
+            {count !== null && count > 0 && (
+              <Note>{`${count.toLocaleString('en-IN')} ${count === 1 ? 'branch' : 'branches'}`}</Note>
             )}
           </View>
+        }
+        ListEmptyComponent={
+          branches.status === 'done' ? (
+            <EmptyState
+              title="No branches match"
+              hint={flags === 0 ? 'This dataset lists no branches here.' : 'Turn off a payment filter to see more.'}
+            />
+          ) : undefined
         }
         renderItem={({ item }) => <BranchSummaryRow branch={item} extra={describeReported(item.flags)} />}
       />

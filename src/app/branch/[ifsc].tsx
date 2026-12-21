@@ -8,14 +8,17 @@ import {
   Button,
   ButtonRow,
   Card,
+  CardTitle,
   CopiedNote,
   Detail,
   Field,
   Heading,
+  Loading,
   Note,
   Screen,
   useCopyFeedback,
 } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { DATASET_RELEASE } from '@/data/dataset-meta';
 import { useAsync } from '@/hooks/use-async';
 import { describeDataDate, useDatasetMeta } from '@/hooks/use-dataset-meta';
@@ -105,7 +108,7 @@ function SaveControls({ branch, saved }: { branch: Branch | null; saved: Reviewe
   if (!saved) {
     if (!branch) return null;
     return (
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: Spacing.two }}>
         <Heading>Save on this device</Heading>
         <Field
           accessibilityLabel="Optional label"
@@ -117,6 +120,7 @@ function SaveControls({ branch, saved }: { branch: Branch | null; saved: Reviewe
         />
         <Button
           label="★ Save branch"
+          accessibilityLabel="Save branch"
           accessibilityHint="Keeps this branch in the Saved tab on this device"
           onPress={() =>
             write(async (db) => {
@@ -131,7 +135,7 @@ function SaveControls({ branch, saved }: { branch: Branch | null; saved: Reviewe
   }
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: Spacing.two }}>
       <Heading>Saved on this device</Heading>
       <Field
         accessibilityLabel="Label for this saved branch"
@@ -234,9 +238,7 @@ function BranchDetails({ branch, saved, dataDate }: { branch: Branch; saved?: Re
     <>
       {saved && <SavedNotice saved={saved} branch={branch} />}
       <Card>
-        <ThemedText style={{ fontSize: 22, lineHeight: 30, fontWeight: 700 }} accessibilityRole="header">
-          {branch.bankName ?? `Bank: ${NOT_LISTED}`}
-        </ThemedText>
+        <CardTitle>{branch.bankName ?? `Bank: ${NOT_LISTED}`}</CardTitle>
         <Detail label="Branch" value={branch.branch} />
         <Detail label="IFSC" value={branch.ifsc} mono />
         <Button
@@ -333,7 +335,7 @@ export default function BranchScreen() {
 
   let body: React.ReactNode;
   if (branch.status === 'error') body = <Note tone="danger">{READ_ERROR}</Note>;
-  else if (branch.status !== 'done') body = <Note>Loading…</Note>;
+  else if (branch.status !== 'done') body = <Loading />;
   else if (branch.data) body = <BranchDetails branch={branch.data} saved={saved} dataDate={dataDate} />;
   else if (saved) body = <SavedOnly saved={saved} />;
   else

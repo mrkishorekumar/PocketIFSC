@@ -3,7 +3,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { Field, ListRow, ListScreen, Note, Segmented } from '@/components/ui';
+import { EmptyState, Field, ListRow, ListScreen, Loading, Note, Segmented } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { type BankSummary, CO_OPERATIVE_TYPES, describeBankType, filterBanks, listBanks } from '@/lib/directory';
 import { NOT_LISTED } from '@/lib/ifsc';
@@ -42,7 +43,7 @@ export default function BanksScreen() {
         data={shown}
         keyExtractor={(b) => b.code}
         ListHeaderComponent={
-          <View style={{ gap: 12, marginBottom: 12 }}>
+          <View style={{ gap: Spacing.three, marginBottom: Spacing.three }}>
             <Field
               accessibilityLabel="Filter banks by name or code"
               placeholder="Bank name or 4-letter code"
@@ -58,7 +59,7 @@ export default function BanksScreen() {
                 list. That list doesn’t cover every sub-member, so a bank missing here may still be one.
               </Note>
             )}
-            {banks.status === 'loading' && <Note>Loading banks…</Note>}
+            {banks.status === 'loading' && <Loading label="Loading banks…" />}
             {banks.status === 'error' && (
               <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
             )}
@@ -68,6 +69,11 @@ export default function BanksScreen() {
               </Note>
             )}
           </View>
+        }
+        ListEmptyComponent={
+          banks.status === 'done' ? (
+            <EmptyState title="No banks match" hint="Try a shorter name, the 4-letter code, or the All filter." />
+          ) : undefined
         }
         renderItem={({ item }) => (
           <ListRow

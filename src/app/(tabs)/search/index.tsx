@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useDeferredValue, useState } from 'react';
 
 import { BranchSummaryRow } from '@/components/branch-list';
-import { Button, ButtonRow, Field, Heading, Note, PaymentFilter, Screen } from '@/components/ui';
+import { Button, ButtonRow, EmptyState, Field, Heading, Loading, Note, PaymentFilter, Screen } from '@/components/ui';
 import { useAsync } from '@/hooks/use-async';
 import { useRecents, useUserData } from '@/hooks/user-data';
 import { describeReported } from '@/lib/branch-format';
@@ -60,18 +60,22 @@ function Search({ initial }: { initial: string }) {
           <RecentTexts onPick={setText} />
         </>
       )}
-      {fts && results.status === 'loading' && <Note>Searching…</Note>}
+      {fts && results.status === 'loading' && <Loading label="Searching…" />}
       {results.status === 'error' && (
         <Note tone="danger">Couldn’t read the offline directory. Close and reopen the app, then try again.</Note>
       )}
-      {results.status === 'done' && (
+      {results.status === 'done' && results.data.length === 0 && (
+        <EmptyState
+          title="No matching branches in this dataset"
+          hint="Every word has to match. Try fewer words, or check the spelling of the bank, branch or place."
+        />
+      )}
+      {results.status === 'done' && results.data.length > 0 && (
         <>
           <Heading>
-            {results.data.length === 0
-              ? 'No matching branches in this dataset'
-              : results.data.length >= SEARCH_LIMIT
-                ? `Top ${SEARCH_LIMIT} matches – add words to narrow down`
-                : `${results.data.length} matching ${results.data.length === 1 ? 'branch' : 'branches'}`}
+            {results.data.length >= SEARCH_LIMIT
+              ? `Top ${SEARCH_LIMIT} matches – add words to narrow down`
+              : `${results.data.length} matching ${results.data.length === 1 ? 'branch' : 'branches'}`}
           </Heading>
           {flags !== 0 && <Note>Payment filters use support reported in the dataset, not live availability.</Note>}
           {results.data.map((b) => (
