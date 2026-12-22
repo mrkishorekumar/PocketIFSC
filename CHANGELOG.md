@@ -24,6 +24,24 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-22 – Android-only APK builds on EAS
+
+**Requested by:** user wants EAS to build only an Android APK and never trigger an iOS build.
+
+### Changes
+- `eas.json` – the `production` profile now uses `buildType: "apk"` instead of `app-bundle`, so every profile (development, preview, production) produces an installable APK. `autoIncrement` is kept.
+- `package.json` – added `build:apk` (preview profile) and `build:apk:production` scripts that always pass `--platform android`. `eas.json` has no setting that disables a platform; the platform comes from the CLI, so only `--platform all` (or choosing iOS at the prompt) would queue an iOS build.
+- `README.md` – noted the scripts and that `--platform android` must always be passed.
+
+### Checks
+- JSON validity of `eas.json` and `package.json` checked by loading them with Node. `npm run verify` not run: no code or data changed.
+
+### Known issues / not verified
+- No EAS build was started, so the APK output is not confirmed on a device.
+- A Play Store upload needs an AAB, so `eas submit` to Google Play won't accept the production APK.
+
+---
+
 ## 2026-12-22 – Global React error boundary with recovery screen
 
 **Requested by:** user asked for a production-ready global error boundary wrapping the whole Expo app, with a themed fallback, safe recovery, centralised logging and a dev-only test trigger.

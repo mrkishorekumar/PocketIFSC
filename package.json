@@ -44,7 +44,9 @@
     "verify": "bash scripts/verify.sh",
     "data:check": "node scripts/check-db.mjs",
     "data:build": "node scripts/build-ifsc-db.mjs",
-    "smoke:android": "bash scripts/android-smoke.sh"
+    "smoke:android": "bash scripts/android-smoke.sh",
+    "build:apk": "npx eas-cli@latest build --platform android --profile preview",
+    "build:apk:production": "npx eas-cli@latest build --platform android --profile production"
   },
   "private": true,
   "jest": {

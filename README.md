@@ -92,7 +92,8 @@ an offline test.
 npx expo run:android --variant release          # Android device/emulator, needs Android Studio SDK
 npx expo run:ios --configuration Release --device  # iOS device, needs Xcode
 # or build in the cloud without local tooling (first run `npx eas-cli@latest build:configure`):
-npx eas-cli@latest build --platform android --profile preview
+npx eas-cli@latest build --platform android --profile preview   # or: npm run build:apk
+# every EAS profile builds an APK; always pass --platform android so no iOS build is queued
 ```
 
 The first launch copies the bundled database into app storage (a second or so), after
