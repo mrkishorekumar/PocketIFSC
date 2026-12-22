@@ -1,7 +1,7 @@
-import { Observe } from 'expo-observe';
 import { useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
+import { IS_OBSERVE_AVAILABLE, setObserveConsent } from '@/components/observe';
 import { ThemedText } from '@/components/themed-text';
 import { Note, Segmented } from '@/components/ui';
 import { useAsync } from '@/hooks/use-async';
@@ -30,7 +30,7 @@ export function MetricsConsentSetting() {
     try {
       // Observe's own switch goes first: if it can't save the value, the screen must not claim
       // the new state.
-      await Observe.setConsent(next);
+      await setObserveConsent(next);
       await write((userDb) => setMetricsConsent(userDb, next));
       result =
         next === 'granted'
@@ -45,6 +45,11 @@ export function MetricsConsentSetting() {
     setMessage(result);
     AccessibilityInfo.announceForAccessibility(result.text);
   };
+
+  // Expo Go has no metrics module, so a switch there would only ever fail.
+  if (!IS_OBSERVE_AVAILABLE) {
+    return <Note>Performance metrics are not available in Expo Go. They work in development and release builds.</Note>;
+  }
 
   if (consent.status === 'error') return <Note tone="danger">Couldn’t read this setting: {consent.message}</Note>;
 

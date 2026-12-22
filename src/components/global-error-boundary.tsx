@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
-import { Observe } from 'expo-observe';
 import * as SplashScreen from 'expo-splash-screen';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
 import { ErrorFallback } from '@/components/error-fallback';
+import { reportObserveError } from '@/components/observe';
 import { buildObserveError, reportError, type ErrorSink } from '@/lib/error-reporting';
 
 type Props = {
@@ -46,7 +46,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
     try {
       // Observe drops this unless the user opted in (About → Performance metrics). Only the error
       // type and component stack are sent, never the message: see `buildObserveError`.
-      Observe.reportError(buildObserveError(error, info.componentStack));
+      reportObserveError(buildObserveError(error, info.componentStack));
     } catch {
       // Reporting must never replace the fallback screen with a crash.
     }

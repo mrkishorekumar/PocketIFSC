@@ -1,5 +1,4 @@
 import { useFonts } from 'expo-font';
-import { Observe, ObserveInteractiveMarker, ObserveRoot } from 'expo-observe';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
@@ -8,6 +7,7 @@ import { Suspense, use, useEffect, useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 
 import { GlobalErrorBoundary } from '@/components/global-error-boundary';
+import { configureObserve, ObserveInteractiveMarker, withObserveRoot } from '@/components/observe';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors, FontFamily, InterFonts, Spacing, Typography } from '@/constants/theme';
@@ -23,7 +23,7 @@ void SplashScreen.preventAutoHideAsync();
 // leave the device (AGENTS.md). `networkTraces` is off by default; it is pinned so a future default
 // change can't start recording request URLs. No route integration either. Collection itself is
 // opt-in: the plugin in app.json ships consent as 'not-granted' (see metrics-consent.tsx).
-Observe.configure({ errorHandlingEnabled: false, networkTraces: false });
+configureObserve({ errorHandlingEnabled: false, networkTraces: false });
 
 function LoadingDirectory() {
   return (
@@ -79,7 +79,7 @@ function RootLayout() {
 }
 
 // Observe measures time to first render from this wrapper (see AGENTS.md, "Expo Observe").
-export default ObserveRoot.wrap(RootLayout);
+export default withObserveRoot(RootLayout);
 
 function AppShell() {
   const colorScheme = useColorScheme();

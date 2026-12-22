@@ -30,7 +30,7 @@ text search, bank → state → district browsing, and saved branches. The READM
 - **Expo Observe is the only analytics allowed, and it is opt-in** (anonymous performance metrics:
   start-up, render time, native crash reports). The `expo-observe` plugin in `app.json` ships
   `consent: "not-granted"`; only the About-screen switch (`src/components/metrics-consent.tsx`)
-  turns it on. Keep it to the root wrapper and `ObserveInteractiveMarker` in `src/app/_layout.tsx`.
+  turns it on. Keep it to the root wrapper and `ObserveInteractiveMarker` in `src/app/_layout.tsx`. Import `expo-observe` only in `src/components/observe.tsx`: it loads the package lazily and turns every call into a no-op in Expo Go, which has no native metrics module.
   Never send searches, IFSC/MICR/SWIFT codes, saved branches or recents through it: no `logEvent`,
   no per-route integration (route params carry IFSC codes), and keep `errorHandlingEnabled` and
   `networkTraces` `false`. The one `Observe.reportError` call is in `GlobalErrorBoundary` and sends

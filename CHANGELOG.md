@@ -24,6 +24,24 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-22 – Fix Expo Go crash "Cannot find native module 'ExpoAppMetrics'"
+
+**Requested by:** user reported the red-screen error when opening the app in Expo Go.
+
+### Changes
+- `src/components/observe.tsx` (new) – only place that touches `expo-observe`. Importing the package throws at load time when its native modules (`ExpoAppMetrics`, `ExpoObserve`) are missing, as in Expo Go. It now checks for both with `requireOptionalNativeModule`, requires the package lazily, and otherwise makes configure, reportError, the root wrapper and the interactive marker no-ops.
+- `src/app/_layout.tsx`, `src/components/global-error-boundary.tsx`, `src/components/metrics-consent.tsx` – import from the adapter instead of `expo-observe`.
+- `src/components/metrics-consent.tsx` – in Expo Go the Off/On switch is replaced by a note saying metrics need a development or release build, so the switch can't claim a state it can't set.
+- `src/components/observe.test.ts` (new) – 4 tests with the native lookup forced empty: unavailable flag, no-op configure/reportError, root component returned unchanged, consent change rejects.
+- `AGENTS.md` – Observe rule now says to import `expo-observe` only through the adapter.
+
+### Checks
+- typecheck ✅ · lint ✅ · tests ✅ (78/78) · expo-doctor ✅ · export ✅ (android bundle) · smoke:android skipped (no emulator run; no native module or route change)
+
+### Known issues / not verified
+- Not opened in Expo Go on a device after the change. Metrics stay off in Expo Go by design; they work in dev-client and release builds.
+- Not re-checked that Observe still collects in a release build (the adapter requires `expo-observe` the same way as before once the native modules exist).
+
 ## 2026-12-22 – Observe opt-in consent, network check and Play Data safety answers
 
 **Requested by:** user asked to work on the store privacy (Play Data safety) and on network monitoring. They chose an opt-in toggle over always-on collection.
