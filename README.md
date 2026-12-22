@@ -49,6 +49,12 @@ database or an on-device user database; nothing goes over the network.
 - **Accessibility**: text scales with Dynamic Type / Android font size (no fixed heights; line heights
   scale with the font). Controls have roles, labels and hints. Results, errors and copy and save
   confirmations are announced to screen readers.
+- **Crash recovery**: an unexpected render error shows a "Something went wrong" screen with Try Again
+  instead of a blank app (`GlobalErrorBoundary` in the root layout). Try Again re-renders the app and
+  touches no stored data. Details (message, stack, component stack, platform, version) go to the device
+  log only, tagged `[PocketIFSC]`, with secrets and emails redacted. Event-handler, async and native
+  errors are not caught by React error boundaries. In development, About → "Simulate render error"
+  exercises it.
 - **Permissions**: none that prompt the user. iOS has no usage-description keys. Android blocks
   `SYSTEM_ALERT_WINDOW`, `VIBRATE` and `READ/WRITE_EXTERNAL_STORAGE`
   (`android.blockedPermissions` in `app.json`). `INTERNET` stays because development builds
@@ -69,8 +75,12 @@ matches the pinned release. The manual equivalent is `nvm install && nvm use && 
 
 **Quick development loop (needs the dev server on your network):**
 
+The app uses `react-native-keyboard-controller`, which has native code Expo Go doesn't bundle, so
+it needs a development build rather than plain Expo Go:
+
 ```bash
-npx expo start     # scan the QR code with Expo Go on Android/iOS
+npx expo run:android   # or: npx expo run:ios  – builds and installs a development client once
+npx expo start          # subsequent runs: starts Metro, scan the QR code or press a/i to relaunch it
 ```
 
 In development the JavaScript and the database are served by Metro, so this is *not*
@@ -146,6 +156,8 @@ release tag into the on-device file name so an app update gets a fresh copy.
 - `src/lib/directory.ts` – text search, banks, cascade, MICR and SWIFT queries
 - `src/lib/user-store.ts` – saved branches, recents and data-version comparison (on-device SQLite)
 - `src/lib/branch-format.ts` – dial rule, payment-system labels, share card
+- `src/components/global-error-boundary.tsx`, `error-fallback.tsx` and `src/lib/error-reporting.ts` – root
+  error boundary, its recovery screen and the redacting error report
 - `src/components/ui.tsx` – shared accessible UI (buttons, details, copy feedback, filters)
 - `src/lib/bundled-database.ts` – copies/opens the embedded database (no network)
 - `scripts/build-ifsc-db.mjs` + `scripts/ifsc-source.json` – pinned IFSC.csv → SQLite importer

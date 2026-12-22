@@ -1,7 +1,17 @@
 import { router, Stack } from 'expo-router';
 import { AccessibilityInfo, Alert } from 'react-native';
 
-import { Button, ButtonRow, Callout, EmptyState, Heading, ListRow, Loading, Note, Screen } from '@/components/ui';
+import {
+  Button,
+  Callout,
+  EmptyState,
+  Heading,
+  ListRow,
+  Loading,
+  Note,
+  RecentSearchChip,
+  Screen,
+} from '@/components/ui';
 import { DATASET_RELEASE } from '@/data/dataset-meta';
 import { useRecents, useReviewedSaved, useUserData } from '@/hooks/user-data';
 import { displayValue } from '@/lib/ifsc';
@@ -98,20 +108,13 @@ export default function SavedScreen() {
       {recents.status === 'done' && recents.data.length === 0 && <Note>No recent searches.</Note>}
       {recents.status === 'done' &&
         recents.data.map((r) => (
-          <ButtonRow key={`${r.kind}:${r.query}`}>
-            <Button
-              label={r.kind === 'text' ? `“${r.query}”` : `${r.kind.toUpperCase()} ${r.query}`}
-              icon="history"
-              accessibilityHint="Runs this search again"
-              onPress={() => rerun(r)}
-            />
-            <Button
-              label="Remove"
-              icon="clear"
-              accessibilityLabel={`Remove recent search ${r.query}`}
-              onPress={() => write((db) => removeRecent(db, r.kind, r.query))}
-            />
-          </ButtonRow>
+          <RecentSearchChip
+            key={`${r.kind}:${r.query}`}
+            label={r.kind === 'text' ? `“${r.query}”` : `${r.kind.toUpperCase()} ${r.query}`}
+            onPress={() => rerun(r)}
+            onRemove={() => write((db) => removeRecent(db, r.kind, r.query))}
+            removeAccessibilityLabel={`Remove recent search ${r.query}`}
+          />
         ))}
       {recents.status === 'done' && recents.data.length > 0 && (
         <Button

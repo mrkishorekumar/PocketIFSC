@@ -7,13 +7,13 @@ import {
   type FlatListProps,
   Platform,
   Pressable,
-  ScrollView,
   type ScrollViewProps,
   StyleSheet,
   TextInput,
   type TextInputProps,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -46,15 +46,16 @@ export function Screen({ children, ...props }: ScrollViewProps & { children: Rea
   const theme = useTheme();
   const bottom = useScrollBottomInset();
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       style={{ backgroundColor: theme.background }}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
+      bottomOffset={Spacing.four}
       contentContainerStyle={[styles.screen, { paddingBottom: Spacing.four + bottom }]}
       {...props}>
       <View style={styles.inner}>{children}</View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
@@ -128,6 +129,44 @@ export function Button({
 
 export function ButtonRow({ children }: { children: React.ReactNode }) {
   return <View style={styles.row}>{children}</View>;
+}
+
+/** A single pill for a recent search: tap the label to rerun it, tap the trailing icon to remove it. */
+export function RecentSearchChip({
+  label,
+  onPress,
+  onRemove,
+  removeAccessibilityLabel,
+}: {
+  label: string;
+  onPress: () => void;
+  onRemove: () => void;
+  removeAccessibilityLabel: string;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.chip, { backgroundColor: theme.backgroundSelected }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Runs this search again"
+        onPress={onPress}
+        style={({ pressed }) => [styles.chipLabel, { opacity: pressed ? 0.7 : 1 }]}>
+        <Icon name="history" size={IconSize.control} color={theme.text} />
+        <ThemedText type="button" style={styles.chipText}>
+          {label}
+        </ThemedText>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={removeAccessibilityLabel}
+        hitSlop={Spacing.two}
+        onPress={onRemove}
+        style={({ pressed }) => [styles.chipRemove, { opacity: pressed ? 0.5 : 1 }]}>
+        <Icon name="clear" size={IconSize.control} color={theme.textSecondary} />
+      </Pressable>
+    </View>
+  );
 }
 
 export function Field({
@@ -514,6 +553,30 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
+  chip: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    maxWidth: '100%',
+    borderRadius: Radius.pill,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.two,
+  },
+  chipLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: Spacing.two,
+    paddingVertical: Spacing.two,
+  },
+  chipText: { flexShrink: 1 },
+  chipRemove: {
+    minHeight: MinTouchTarget - Spacing.one,
+    minWidth: MinTouchTarget - Spacing.one,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   fieldWrap: {
     flexDirection: 'row',
     alignItems: 'center',

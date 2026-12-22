@@ -24,6 +24,121 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-22 – Global React error boundary with recovery screen
+
+**Requested by:** user asked for a production-ready global error boundary wrapping the whole Expo app, with a themed fallback, safe recovery, centralised logging and a dev-only test trigger.
+
+### Changes
+- `src/lib/error-reporting.ts` (new) – builds an error report (message, stack, component stack, UTC timestamp, platform, app version), redacts bearer tokens, `password/token/api_key=…` pairs and emails, truncates long traces, and writes to a pluggable sink (default: `console.error` tagged `[PocketIFSC]`). Never throws, so a failing sink can't replace the fallback with a crash. No monitoring service exists in the app (and the hard rules forbid analytics), so the device log is the only sink.
+- `src/components/global-error-boundary.tsx` (new) – class boundary (`getDerivedStateFromError` + `componentDidCatch`) with a `reset` that only clears its own state: no storage, auth or data is touched and there is no automatic retry, so no recovery loop. Also hides the splash screen on error, because the root layout holds it until fonts load.
+- `src/components/error-fallback.tsx` (new) – "Something went wrong" screen using the app's theme, Inter, `Icon` and spacing; light/dark; `SafeAreaView` (no provider needed); roles, labels, announcement for screen readers; 48pt "Try Again" button. Fade-in and press-scale use RN `Animated` (not Reanimated) and are skipped when Reduce Motion is on. Shows no technical details.
+- `src/app/_layout.tsx` – the default export now renders `<GlobalErrorBoundary><AppShell/></GlobalErrorBoundary>`; the previous layout body moved unchanged into `AppShell`. This puts fonts, providers, the database `Suspense` gate and the navigator inside the boundary. Expo Router adds no root boundary of its own (only for routes exporting `ErrorBoundary`; none do), so this is not a duplicate.
+- `src/components/dev-crash-button.tsx` (new) and `src/app/about.tsx` – "Simulate render error" button under "Developer tools" on About, rendered only when `__DEV__`, to exercise the boundary by hand.
+- `src/lib/error-reporting.test.ts` (new) – 17 tests for report building, non-Error throws, redaction, truncation and sink failure.
+- `README.md` – documented crash recovery and the new files.
+- Skipped: **Restart App** button (no `expo-updates`; `DevSettings.reload` is development-only, so no supported restart exists) and **haptics** (`expo-haptics` isn't installed, and `app.json` deliberately blocks the `VIBRATE` permission; adding it would contradict the no-permissions rule).
+
+### Checks
+- typecheck ✅ · lint ✅ · tests ✅ (69/69) · expo-doctor ✅ (20/20) · data:check ✅ · `expo export` (Android bundle) ✅ · smoke:android skipped (not run: no emulator or device attached)
+
+### Known issues / not verified
+- The fallback has **not been seen running**: the iOS Simulator isn't set up in this environment and no Android emulator or device was attached. Please run a dev build, open About → "Simulate render error", and check the screen in light and dark mode, Try Again, and Reduce Motion.
+- The boundary component itself has no unit test (no React test renderer is installed; UI isn't unit-tested yet per AGENTS.md). The reporting logic it depends on is tested.
+- In development, React Native still shows its red LogBox for a caught error; dismiss it to see the fallback. Release builds show only the fallback.
+- "Try Again" remounts the whole app tree, so navigation returns to the first tab. Errors in event handlers, async code, timers and native crashes are not caught by React error boundaries and keep their existing behaviour.
+
+---
+
+## 2026-12-22 – Fix status bar / layout regression from KeyboardProvider on Android
+
+**Requested by:** user rebuilt the dev client after the `KeyboardProvider` change (below) and
+reported the status bar turned solid white and extra blank space appeared at the top and bottom of
+the screen, versus the correct edge-to-edge look before that change.
+
+### Changes
+- `src/app/_layout.tsx` – `KeyboardProvider` defaults `statusBarTranslucent` / `navigationBarTranslucent`
+  to `false`, which makes it redraw the Android system bars as opaque and shrinks the content area to
+  fit, fighting the edge-to-edge layout Expo already sets up by default. Passed
+  `statusBarTranslucent navigationBarTranslucent` so it matches the app's existing edge-to-edge
+  bars instead.
+- `package.json` – a prior `npx expo install` step in this session had silently dropped the existing
+  `react-native-safe-area-context` dependency entry (visible as `expo-doctor` failing "required peer
+  dependencies" afterwards); restored it at its previous pinned version (`~5.11.1`) and reinstalled.
+  This wasn't related to the status bar symptom the user reported, but was caught while re-verifying.
+
+### Checks
+- typecheck ✅ · lint ✅ · tests ✅ (52/52) · expo-doctor ✅ (20/20, was failing on the missing
+  `react-native-safe-area-context` peer dependency before this fix) · export: not run (no
+  bundling-affecting change) · smoke:android: skipped (no emulator/device available)
+
+### Known issues / not verified
+- Not verified on a physical device or simulator in this session (none available). The user should
+  rebuild the dev client again and confirm the status bar and top/bottom spacing look correct, and
+  that the keyboard-avoidance fix (see the two entries below) still works.
+
+---
+
+## 2026-12-22 – Correct the keyboard fix for Android (edge-to-edge)
+
+**Requested by:** user tested the previous same-day fix on an Android device (screenshot) and the
+"Optional label" input on the branch screen was still hidden behind the keyboard.
+
+### Changes
+- Corrects the entry below ("Fix keyboard covering the save-label field on the branch screen"): the
+  `KeyboardAvoidingView` wrapper only had a `behavior` on iOS. On Android, recent Expo SDKs enable
+  edge-to-edge by default, so the window no longer resizes for the keyboard and that wrapper did
+  nothing there.
+- `package.json` – added `react-native-keyboard-controller` and its peer dependencies
+  `react-native-reanimated` and `react-native-worklets` via `npx expo install`, per Expo's own
+  [keyboard-handling guide](https://docs.expo.dev/guides/keyboard-handling/), which recommends this
+  library's `KeyboardAwareScrollView` over `KeyboardAvoidingView` for scrollable forms, especially on
+  edge-to-edge Android.
+- `src/components/ui.tsx` – `Screen` now renders `KeyboardAwareScrollView` (from
+  `react-native-keyboard-controller`) instead of `ScrollView` wrapped in `KeyboardAvoidingView`. It
+  auto-scrolls the focused input above the keyboard on both platforms. `Screen` is shared by every
+  route, so this fixes the same class of bug anywhere a text field sits near the bottom of a
+  scrollable screen.
+- `src/app/_layout.tsx` – wrapped the root in `<KeyboardProvider>` (required by
+  `react-native-keyboard-controller`), outermost so it's available to every screen.
+- `README.md` – noted that `react-native-keyboard-controller` has native code Expo Go doesn't bundle,
+  so the quick dev loop now needs a development build (`npx expo run:android` / `run:ios` once, then
+  `npx expo start`) instead of plain Expo Go.
+
+### Checks
+- typecheck ✅ · lint ✅ · tests ✅ (52/52) · expo-doctor ✅ (20/20) · `npx expo export` ✅ (bundled
+  cleanly for both platforms, exported folder deleted after) · smoke:android: skipped (no
+  emulator/device available)
+
+### Known issues / not verified
+- Not verified on a physical device or simulator in this session (none available). The user should
+  rebuild a development client (`npx expo run:android` / `run:ios`, since this adds a native module)
+  and confirm the "Optional label" field is fully visible above the keyboard on both platforms.
+
+---
+
+## 2026-12-22 – Fix keyboard covering the save-label field on the branch screen
+
+**Requested by:** user reported that on the branch detail screen, focusing the "Optional label"
+input below "Save on this device" (at the bottom of the screen) hid the input and keyboard behind
+each other.
+
+### Changes
+- `src/components/ui.tsx` – wrapped `Screen`'s `ScrollView` in a `KeyboardAvoidingView` (`behavior:
+  'padding'` on iOS, none on Android, which already resizes) so the focused field scrolls above the
+  keyboard instead of being covered. `Screen` is used by every route, so this fixes the same issue
+  anywhere a text field sits near the bottom of a scrollable screen.
+
+### Checks
+- typecheck ✅ · lint ✅ · tests ✅ (52/52) · expo-doctor ✅ (20/20) · export: not run (no
+  bundling-affecting change) · smoke:android: skipped (no emulator/device available)
+
+### Known issues / not verified
+- Not verified on a physical device or simulator (no iOS/Android device available in this session).
+  The fix follows the standard `KeyboardAvoidingView` pattern used by Expo/React Native apps; please
+  confirm on-device that the label field is fully visible above the keyboard.
+
+---
+
 ## 2026-12-22 – Fix expo-doctor patch-version mismatches
 
 **Requested by:** user pasted an `expo-doctor` failure: `expo`, `expo-router` and `jest-expo` were a

@@ -1,3 +1,4 @@
+import { DevCrashButton } from '@/components/dev-crash-button';
 import { ThemedText } from '@/components/themed-text';
 import { Detail, Heading, Note, Screen } from '@/components/ui';
 import { useDatasetMeta } from '@/hooks/use-dataset-meta';
@@ -45,6 +46,13 @@ export default function AboutScreen() {
         Saved tab. When the app ships a newer dataset, saved branches are compared with it and differences are
         flagged; your saved copies are kept.
       </ThemedText>
+
+      {__DEV__ && (
+        <>
+          <Heading icon="warning">Developer tools</Heading>
+          <DevCrashButton />
+        </>
+      )}
     </Screen>
   );
 }

@@ -6,11 +6,13 @@ import { StatusBar } from 'expo-status-bar';
 import { Suspense, use, useEffect, useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 
+import { GlobalErrorBoundary } from '@/components/global-error-boundary';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors, FontFamily, InterFonts, Spacing, Typography } from '@/constants/theme';
 import { UserDataProvider } from '@/hooks/user-data';
 import { assertBundledDatabase, DATABASE_NAME, prepareBundledDatabase } from '@/lib/bundled-database';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 // Hold the splash until Inter is in memory, so no screen paints in the system face first and
 // then reflows into Inter.
@@ -56,7 +58,20 @@ function useNavigationTheme(dark: boolean): Theme {
   }, [dark]);
 }
 
+/**
+ * The boundary is outside every provider, font load and the splash gate, so an error in any of
+ * them still lands on a recovery screen. Expo Router has no root-level boundary of its own: it only
+ * adds one to routes that export `ErrorBoundary`, and none here do.
+ */
 export default function RootLayout() {
+  return (
+    <GlobalErrorBoundary>
+      <AppShell />
+    </GlobalErrorBoundary>
+  );
+}
+
+function AppShell() {
   const colorScheme = useColorScheme();
   const dark = colorScheme === 'dark';
   const navigationTheme = useNavigationTheme(dark);
@@ -71,27 +86,32 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <ThemeProvider value={navigationTheme}>
-      <StatusBar style="auto" />
-      <Suspense fallback={<LoadingDirectory />}>
-        <OfflineDirectory>
-          <UserDataProvider>
-            <Stack
-              screenOptions={{
-                headerBackButtonDisplayMode: 'minimal',
-                headerTitleStyle: { fontFamily: FontFamily.semiBold, fontSize: Typography.heading.fontSize },
-              }}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Pocket IFSC' }} />
-              <Stack.Screen name="branch/[ifsc]" options={{ title: 'Branch' }} />
-              <Stack.Screen name="bank/[code]/index" options={{ title: 'Bank' }} />
-              <Stack.Screen name="bank/[code]/[state]/index" options={{ title: 'Districts' }} />
-              <Stack.Screen name="bank/[code]/[state]/[district]" options={{ title: 'Branches' }} />
-              <Stack.Screen name="about" options={{ title: 'About', presentation: 'modal' }} />
-            </Stack>
-          </UserDataProvider>
-        </OfflineDirectory>
-      </Suspense>
-    </ThemeProvider>
+    // Edge-to-edge is on by default (Expo SDK 58+ / Android 15+), so tell the provider the status
+    // and navigation bars are already translucent – otherwise it redraws them opaque and the app
+    // gains extra top/bottom padding. https://github.com/kirillzyusko/react-native-keyboard-controller/issues/14
+    <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style="auto" />
+        <Suspense fallback={<LoadingDirectory />}>
+          <OfflineDirectory>
+            <UserDataProvider>
+              <Stack
+                screenOptions={{
+                  headerBackButtonDisplayMode: 'minimal',
+                  headerTitleStyle: { fontFamily: FontFamily.semiBold, fontSize: Typography.heading.fontSize },
+                }}>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Pocket IFSC' }} />
+                <Stack.Screen name="branch/[ifsc]" options={{ title: 'Branch' }} />
+                <Stack.Screen name="bank/[code]/index" options={{ title: 'Bank' }} />
+                <Stack.Screen name="bank/[code]/[state]/index" options={{ title: 'Districts' }} />
+                <Stack.Screen name="bank/[code]/[state]/[district]" options={{ title: 'Branches' }} />
+                <Stack.Screen name="about" options={{ title: 'About', presentation: 'modal' }} />
+              </Stack>
+            </UserDataProvider>
+          </OfflineDirectory>
+        </Suspense>
+      </ThemeProvider>
+    </KeyboardProvider>
   );
 }
 

@@ -1,10 +1,10 @@
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { AccessibilityInfo, Alert, Linking, Share, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
 import { Icon } from '@/components/icon';
+import { ThemedText } from '@/components/themed-text';
 import {
   Button,
   ButtonRow,
@@ -28,8 +28,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useReviewedSaved, useUserData } from '@/hooks/user-data';
 import { dialableNumber, formatShareCard, paymentSupport } from '@/lib/branch-format';
 import { describeBankType } from '@/lib/directory';
-import { type Branch, displayValue, normalizeIfscInput, NOT_LISTED } from '@/lib/ifsc';
-import { findBranch } from '@/lib/ifsc';
+import { type Branch, displayValue, findBranch, normalizeIfscInput, NOT_LISTED } from '@/lib/ifsc';
 import {
   type BranchSnapshot,
   type FieldChange,
