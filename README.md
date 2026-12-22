@@ -2,8 +2,12 @@
 
 An offline, ad-free Indian bank branch finder for Android and iOS. Look up an IFSC, MICR or SWIFT code, search
 branches by name or place, browse banks, and save branches on the device. All lookups run against
-a database bundled inside the app, so it works in airplane mode. No login, backend, ads,
-analytics or tracking.
+a database bundled inside the app, so it works in airplane mode. No login, backend, ads or
+user tracking. Anonymous performance metrics ([EAS Observe](https://docs.expo.dev/eas/observe/):
+start-up time, device model and OS, a random installation ID, native crash reports, and the error type and screen names when the app shows its error screen) are **off
+until the user turns them on** in About → Performance metrics. Searches, bank codes, saved
+branches and recents are never sent. What to answer in the store forms is in
+[docs/store-privacy.md](docs/store-privacy.md).
 
 Built with Expo SDK 58 (React Native 0.88), TypeScript (strict), Expo Router and npm.
 
@@ -51,8 +55,8 @@ database or an on-device user database; nothing goes over the network.
   confirmations are announced to screen readers.
 - **Crash recovery**: an unexpected render error shows a "Something went wrong" screen with Try Again
   instead of a blank app (`GlobalErrorBoundary` in the root layout). Try Again re-renders the app and
-  touches no stored data. Details (message, stack, component stack, platform, version) go to the device
-  log only, tagged `[PocketIFSC]`, with secrets and emails redacted. Event-handler, async and native
+  touches no stored data. Full details (message, stack, component stack, platform, version) go to the
+  device log only, tagged `[PocketIFSC]`, with secrets and emails redacted. Event-handler, async and native
   errors are not caught by React error boundaries. In development, About → "Simulate render error"
   exercises it.
 - **Permissions**: none that prompt the user. iOS has no usage-description keys. Android blocks

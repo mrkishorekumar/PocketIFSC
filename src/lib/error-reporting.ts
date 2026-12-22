@@ -1,9 +1,10 @@
 /**
  * What gets recorded when the app catches an unexpected render error.
  *
- * The app has no backend, analytics or crash service (see AGENTS.md), so a report only goes to the
- * device log, where `adb logcat` / Xcode / a bug-report attachment can read it. The sink is a
- * parameter so a monitoring service could be added later without touching the error boundary.
+ * The full report (message, stack) only goes to the device log, where `adb logcat` / Xcode / a
+ * bug-report attachment can read it. A reduced copy (error type and component stack, no message)
+ * goes to Observe if the user opted in: see `buildObserveError`. The sink is a parameter so the
+ * log destination can change without touching the error boundary.
  */
 export type ErrorReport = {
   message: string;
@@ -90,4 +91,19 @@ export function reportError(
   } catch {
     return null;
   }
+}
+
+/**
+ * The only part of a render error that may leave the device through Observe: the error's type name
+ * and the component stack. The message and JS stack are dropped on purpose, because they can echo
+ * a searched IFSC/MICR code (AGENTS.md). Component names and file paths hold no user data.
+ */
+export function buildObserveError(thrown: unknown, componentStack: string | null | undefined): Error {
+  const rawName = thrown instanceof Error ? thrown.name : 'NonError';
+  // The name is developer-chosen, but a custom class could put anything in it, so it is checked.
+  const name = /^[A-Za-z_$][\w$]{0,60}$/.test(rawName) ? rawName : 'Error';
+  const error = new Error('Render error caught by GlobalErrorBoundary');
+  error.name = name;
+  error.stack = `${name}: ${error.message}${componentStack ? redactSensitive(componentStack) : ''}`;
+  return error;
 }

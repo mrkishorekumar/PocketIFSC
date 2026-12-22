@@ -9,6 +9,7 @@ import {
   addRecent,
   clearRecents,
   clearSaved,
+  getMetricsConsent,
   initUserDatabase,
   listRecents,
   listSaved,
@@ -17,6 +18,7 @@ import {
   removeSaved,
   reviewSaved,
   saveBranch,
+  setMetricsConsent,
   setSavedLabel,
 } from '@/lib/user-store';
 
@@ -64,6 +66,34 @@ describe('user store', () => {
     expect(f.result.status).toBe(0);
     return f;
   };
+
+  it('keeps performance metrics off until the user grants consent, and remembers the choice', async () => {
+    let user = openUser();
+    await initUserDatabase(user);
+    expect(await getMetricsConsent(user)).toBe('not-granted');
+
+    await setMetricsConsent(user, 'granted');
+    expect(await getMetricsConsent(user)).toBe('granted');
+
+    // Reopening the file (an app restart) and re-running init must keep the choice.
+    userSqlite.close();
+    user = openUser();
+    await initUserDatabase(user);
+    expect(await getMetricsConsent(user)).toBe('granted');
+
+    await setMetricsConsent(user, 'not-granted');
+    expect(await getMetricsConsent(user)).toBe('not-granted');
+  });
+
+  it('keeps the metrics choice when saved branches and recents are cleared', async () => {
+    const user = openUser();
+    await initUserDatabase(user);
+    await setMetricsConsent(user, 'granted');
+    await addRecent(user, 'text', 'pune', 1000);
+    await clearRecents(user);
+    await clearSaved(user);
+    expect(await getMetricsConsent(user)).toBe('granted');
+  });
 
   it('saves branches with optional labels, persists them, and clears them', async () => {
     const data = openData(build(V1, 'v1'));

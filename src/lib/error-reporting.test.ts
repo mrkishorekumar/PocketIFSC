@@ -1,5 +1,6 @@
 import {
   buildErrorReport,
+  buildObserveError,
   logToConsole,
   redactSensitive,
   reportError,
@@ -103,5 +104,29 @@ describe('reportError', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe('buildObserveError (what may leave the device)', () => {
+  it('keeps the error type and component stack but never the message or JS stack', () => {
+    const thrown = new TypeError('No branch for HDFC0001234');
+    const out = buildObserveError(thrown, '\n    at SearchScreen\n    at App');
+    expect(out.name).toBe('TypeError');
+    expect(out.message).toBe('Render error caught by GlobalErrorBoundary');
+    expect(out.stack).toBe('TypeError: Render error caught by GlobalErrorBoundary\n    at SearchScreen\n    at App');
+    expect(`${out.message}${out.stack}`).not.toContain('HDFC0001234');
+  });
+
+  it('uses a neutral name for non-Error throws and for names that are not identifiers', () => {
+    expect(buildObserveError('HDFC0001234', null).name).toBe('NonError');
+    const odd = new Error('x');
+    odd.name = 'Bad name with HDFC0001234';
+    expect(buildObserveError(odd, null).name).toBe('Error');
+  });
+
+  it('omits the component stack when React gives none', () => {
+    expect(buildObserveError(new Error('x'), undefined).stack).toBe(
+      'Error: Render error caught by GlobalErrorBoundary'
+    );
   });
 });

@@ -43,7 +43,13 @@
         }
       ],
       "expo-sqlite",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-observe",
+        {
+          "consent": "not-granted"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

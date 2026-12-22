@@ -1,4 +1,5 @@
 import { useFonts } from 'expo-font';
+import { Observe, ObserveInteractiveMarker, ObserveRoot } from 'expo-observe';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
@@ -17,6 +18,12 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 // Hold the splash until Inter is in memory, so no screen paints in the system face first and
 // then reflows into Inter.
 void SplashScreen.preventAutoHideAsync();
+
+// Performance metrics only: error messages can echo a searched IFSC or MICR code, which must never
+// leave the device (AGENTS.md). `networkTraces` is off by default; it is pinned so a future default
+// change can't start recording request URLs. No route integration either. Collection itself is
+// opt-in: the plugin in app.json ships consent as 'not-granted' (see metrics-consent.tsx).
+Observe.configure({ errorHandlingEnabled: false, networkTraces: false });
 
 function LoadingDirectory() {
   return (
@@ -63,13 +70,16 @@ function useNavigationTheme(dark: boolean): Theme {
  * them still lands on a recovery screen. Expo Router has no root-level boundary of its own: it only
  * adds one to routes that export `ErrorBoundary`, and none here do.
  */
-export default function RootLayout() {
+function RootLayout() {
   return (
     <GlobalErrorBoundary>
       <AppShell />
     </GlobalErrorBoundary>
   );
 }
+
+// Observe measures time to first render from this wrapper (see AGENTS.md, "Expo Observe").
+export default ObserveRoot.wrap(RootLayout);
 
 function AppShell() {
   const colorScheme = useColorScheme();
@@ -95,6 +105,8 @@ function AppShell() {
         <Suspense fallback={<LoadingDirectory />}>
           <OfflineDirectory>
             <UserDataProvider>
+              {/* Mounts only after fonts and the bundled DB are ready, so it marks the point the user can act. */}
+              <ObserveInteractiveMarker />
               <Stack
                 screenOptions={{
                   headerBackButtonDisplayMode: 'minimal',

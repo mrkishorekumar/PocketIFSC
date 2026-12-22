@@ -1,4 +1,5 @@
 import { DevCrashButton } from '@/components/dev-crash-button';
+import { MetricsConsentSetting } from '@/components/metrics-consent';
 import { ThemedText } from '@/components/themed-text';
 import { Detail, Heading, Note, Screen } from '@/components/ui';
 import { useDatasetMeta } from '@/hooks/use-dataset-meta';
@@ -16,7 +17,8 @@ export default function AboutScreen() {
       <Heading icon="check">Works offline</Heading>
       <ThemedText type="small">
         Every lookup reads a branch directory built into the app. Branch data is never downloaded, and the app
-        has no login, ads, analytics, or tracking, and asks for no location or other permissions.
+        has no login or ads, and asks for no location or other permissions. Your searches and saved branches
+        stay on this device.
       </ThemedText>
 
       <Heading icon="document">Data source</Heading>
@@ -46,6 +48,17 @@ export default function AboutScreen() {
         Saved tab. When the app ships a newer dataset, saved branches are compared with it and differences are
         flagged; your saved copies are kept.
       </ThemedText>
+
+      <Heading icon="check">Performance metrics</Heading>
+      <ThemedText type="small">
+        Off unless you turn it on. When on, the app sends measurements of how fast it starts and draws its
+        first screen, your Android or iOS version, device model, language, app version, battery and connection
+        type, a random ID for this installation, and a report if the app crashes or shows its error screen
+        (the type of error and the screens involved, never its message). It never sends what you search for,
+        any bank code, your saved branches or recents. Measurements are processed by Expo (EAS Observe).
+        Turning it off deletes the measurements stored on this device.
+      </ThemedText>
+      <MetricsConsentSetting />
 
       {__DEV__ && (
         <>

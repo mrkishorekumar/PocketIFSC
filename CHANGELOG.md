@@ -24,6 +24,79 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-22 – Observe opt-in consent, network check and Play Data safety answers
+
+**Requested by:** user asked to work on the store privacy (Play Data safety) and on network monitoring. They chose an opt-in toggle over always-on collection.
+
+### Changes
+- `app.json` – `expo-observe` plugin now has `consent: "not-granted"`, so nothing is stored or sent until the user opts in. A scratch `expo prebuild` wrote `expo.modules.observe.CONSENT = not-granted` into `AndroidManifest.xml`.
+- `src/components/metrics-consent.tsx` (new), `src/app/about.tsx` – About → Performance metrics has an Off/On switch calling `Observe.setConsent`. It lists what is sent. It announces the result for screen readers and shows an error if Observe cannot save the value. Observe is called first, so the screen never shows a state it failed to set.
+- `src/lib/user-store.ts` – new `settings` table plus `getMetricsConsent` / `setMetricsConsent`. Observe has no way to read its consent back, so the app keeps its own copy to show the switch; Observe's native copy is what gates collection.
+- `src/lib/user-store.test.ts` – 2 new tests: default is off, the choice survives an app restart and re-running init, and clearing saved branches and recents keeps it.
+- `src/app/_layout.tsx` – `networkTraces: false` pinned explicitly. It is Observe's default, but a future default change would otherwise start recording request URLs.
+- `docs/store-privacy.md` (new) – Play Data safety answers (Crash logs, Diagnostics, Other app performance data, Device or other IDs; all optional, not shared, HTTPS) and the facts behind them. Also notes the privacy-policy URL requirement and a short iOS pointer.
+- `AGENTS.md`, `README.md` – Observe is described as opt-in and point to the store doc.
+
+### Checks
+- Network monitoring: the app has no `fetch`, `XMLHttpRequest` or `WebSocket` (only `tel:` links), so Observe's launch-time request summary has nothing in it. There is no switch for that summary in `expo-observe 58.1.2`; with consent off nothing is stored at all.
+- Android permissions: a throwaway `expo prebuild` plus `processReleaseMainManifest` (JDK 17, in the scratchpad, since deleted) showed 4 new normal permissions from WorkManager (`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`) next to the existing `INTERNET`. No runtime permission was added.
+- `npm run verify` ✅ (data:check, typecheck, lint, tests 74/74, expo-doctor 20/20) · `npx expo export` ✅ · smoke:android skipped (no emulator run).
+
+### Known issues / not verified
+- Earlier entry today said Observe's network monitoring "has no off switch" and that Observe has no crash reporting. Both were incomplete: consent is the off switch, and `expo-app-metrics` includes native crash reports on Android. The Play answers above include crash logs.
+- The switch and the consent flow were not run on a device or emulator. `Observe.setConsent` was not exercised, and I have not confirmed in the dashboard that nothing arrives while consent is off.
+- Play "request data deletion" question is left for the owner to decide (see the doc). A privacy policy URL does not exist yet and is required by Play.
+- Apple privacy labels were only sketched, not worked through. Use the consent switch's "on" state as the basis, and review before an iOS release.
+- The `Segmented` control is reused as an Off/On switch (it is a tablist), not a native switch.
+
+---
+
+## 2026-12-22 – Report error-boundary errors to Observe (type and component stack only)
+
+**Requested by:** user pointed to https://docs.expo.dev/eas/observe/errors/index.md and chose "report boundary errors, redacted" (error name and component stack, never the message).
+
+### Changes
+- `src/lib/error-reporting.ts` – added `buildObserveError`: returns an `Error` carrying only the original error's type name (validated as an identifier) and the redacted component stack. The message and JS stack are dropped because they can echo a searched IFSC/MICR code.
+- `src/components/global-error-boundary.tsx` – `componentDidCatch` now also calls `Observe.reportError(buildObserveError(...))` inside a try/catch. Observe only dispatches if the user opted in (About → Performance metrics); the full report still goes to the device log only.
+- `AGENTS.md` – the "no `reportError`" rule now allows this one call and states what it may send. `errorHandlingEnabled` stays `false`, so unhandled JS errors (whose messages are not controlled) are still not sent.
+- `README.md`, `src/app/about.tsx`, `docs/store-privacy.md` – disclosure updated: a render-error report (type and screen names, no message) is sent when metrics are on. Store-form note: re-check the "Crash logs / Diagnostics" answers.
+- `src/lib/error-reporting.test.ts` – 5 new tests: message and stack never appear, odd or non-Error names become neutral, missing component stack.
+
+### Checks
+- typecheck ✅ · lint ✅ · tests ✅ (74/74) · expo-doctor ✅ · data:check ✅ · export and smoke:android not run
+
+### Known issues / not verified
+- Not run on a device, so I haven't confirmed the event appears in the EAS Observe dashboard. Observe doesn't dispatch from debug builds by default (`dispatchInDebug`), so test with a release/preview build with metrics switched on.
+- Observe's docs say error reporting needs SDK 57+ and show an `attributes` option; none are used here.
+- The component stack lists component names and source paths; it should hold no user data, but I haven't inspected a real release-build stack.
+
+---
+
+## 2026-12-22 – Add Expo Observe (performance metrics)
+
+**Requested by:** user asked to set up Expo Observe for `@mrkishorekumar18/pocketifsc` following https://docs.expo.dev/eas/observe/get-started.md. They confirmed that the "no analytics" promise should be replaced with an accurate disclosure.
+
+### Changes
+- `package.json`, `package-lock.json` – added `expo-observe ~58.1.2` via `npx expo install`, the native library that collects the metrics.
+- `app.json` – `expo-observe` config plugin added by the install, so the native module is built in. `extra.eas.projectId` was already set.
+- `src/app/_layout.tsx` – root layout exported through `ObserveRoot.wrap(RootLayout)` to record time to first render.
+- `src/app/_layout.tsx` – `<ObserveInteractiveMarker />` rendered inside the DB and user-data providers, so time to interactive is recorded when fonts and the bundled DB are ready.
+- `src/app/_layout.tsx` – `Observe.configure({ errorHandlingEnabled: false })` so unhandled-error messages (which can echo a searched IFSC or MICR code) are never sent. Not in the guide; added for the privacy rules.
+- Deliberately not enabled: the Expo Router per-route integration (route params carry IFSC codes), `logEvent`, `reportError`, error source-map upload.
+- `AGENTS.md` – hard rule changed from "no analytics" to "no user tracking", plus a rule that Observe is the only analytics allowed and what must never go through it.
+- `README.md`, `src/app/about.tsx`, `src/lib/error-reporting.ts` – wording updated so users and developers are told that anonymous performance metrics are sent.
+
+### Checks
+- `npm run verify` ✅ (data:check, typecheck, lint, tests 69/69, expo-doctor 20/20) · `npx expo export` ✅ (iOS and Android bundles) · smoke:android skipped (no emulator run; no navigation or icon change).
+
+### Known issues / not verified
+- No build was made or run on a device, so no metrics have been seen in the Observe dashboard yet. Needs an `eas build` (development or production); Expo Go does not include the native module.
+- Observe also records launch-time network request hosts and device info with no off switch (`expo-observe` docs). The app makes no runtime requests, but this is the reason the privacy text was changed.
+- The store privacy answers (Play Data safety, App Store privacy labels) are not updated and need review before release.
+- Free EAS plan limits Observe to 10,000 monthly active users.
+
+---
+
 ## 2026-12-22 – Android-only APK builds on EAS
 
 **Requested by:** user wants EAS to build only an Android APK and never trigger an iOS build.

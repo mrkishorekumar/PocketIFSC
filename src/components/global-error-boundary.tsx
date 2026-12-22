@@ -1,10 +1,11 @@
 import Constants from 'expo-constants';
+import { Observe } from 'expo-observe';
 import * as SplashScreen from 'expo-splash-screen';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
 import { ErrorFallback } from '@/components/error-fallback';
-import { reportError, type ErrorSink } from '@/lib/error-reporting';
+import { buildObserveError, reportError, type ErrorSink } from '@/lib/error-reporting';
 
 type Props = {
   children: ReactNode;
@@ -42,6 +43,13 @@ export class GlobalErrorBoundary extends Component<Props, State> {
       { platform: Platform.OS, appVersion: Constants.expoConfig?.version ?? null },
       this.props.sink
     );
+    try {
+      // Observe drops this unless the user opted in (About → Performance metrics). Only the error
+      // type and component stack are sent, never the message: see `buildObserveError`.
+      Observe.reportError(buildObserveError(error, info.componentStack));
+    } catch {
+      // Reporting must never replace the fallback screen with a crash.
+    }
     // The root layout holds the splash screen until fonts are ready. An error before that point
     // would otherwise leave the splash covering the fallback for good.
     SplashScreen.hideAsync().catch(() => {

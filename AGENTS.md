@@ -25,8 +25,18 @@ text search, bank → state → district browsing, and saved branches. The READM
 
 - **Offline only.** Branch data is bundled in `assets/data/ifsc.db` (SQLite) and read through
   `src/lib/bundled-database.ts`. Never fetch branch data at runtime.
-- **No ads, analytics, tracking, login or backend**, and no location or other runtime permissions.
+- **No ads, user tracking, login or backend**, and no location or other runtime permissions.
   Check the Android APK permissions if you add a native module.
+- **Expo Observe is the only analytics allowed, and it is opt-in** (anonymous performance metrics:
+  start-up, render time, native crash reports). The `expo-observe` plugin in `app.json` ships
+  `consent: "not-granted"`; only the About-screen switch (`src/components/metrics-consent.tsx`)
+  turns it on. Keep it to the root wrapper and `ObserveInteractiveMarker` in `src/app/_layout.tsx`.
+  Never send searches, IFSC/MICR/SWIFT codes, saved branches or recents through it: no `logEvent`,
+  no per-route integration (route params carry IFSC codes), and keep `errorHandlingEnabled` and
+  `networkTraces` `false`. The one `Observe.reportError` call is in `GlobalErrorBoundary` and sends
+  only the error type and component stack via `buildObserveError`, never the message or JS stack. If what Observe collects changes (check the
+  `expo-observe` CHANGELOG on every upgrade), update the About screen, the README and
+  `docs/store-privacy.md` together.
 - **IFSC, MICR and SWIFT are strings** (TEXT columns, no numeric parsing) so leading zeroes are kept.
   IFSC lookup is an exact match after trimming and upper-casing input.
 - **Missing values display as "Not listed".** Never invent a value or show a code as a bank name.
