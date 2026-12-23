@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { AdAnchor } from '@/ads/ad-banner';
 import { BranchSummaryRow, fromParam } from '@/components/branch-list';
 import { Callout, EmptyState, Heading, ListScreen, Loading, Note, PaymentFilter } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -25,7 +26,7 @@ export default function DistrictBranchesScreen() {
     joinLocation(district ?? `District ${NOT_LISTED}`, state ?? `State ${NOT_LISTED}`) ?? NOT_LISTED;
   const count = branches.status === 'done' ? branches.data.length : null;
   return (
-    <>
+    <AdAnchor placement="branch-list" contentRows={count ?? 0}>
       <Stack.Screen options={{ title: district ?? `District ${NOT_LISTED}` }} />
       <ListScreen
         data={branches.status === 'done' ? branches.data : []}
@@ -56,6 +57,6 @@ export default function DistrictBranchesScreen() {
         }
         renderItem={({ item }) => <BranchSummaryRow branch={item} extra={describeReported(item.flags)} />}
       />
-    </>
+    </AdAnchor>
   );
 }

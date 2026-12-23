@@ -24,6 +24,202 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-23 – Production AdMob banner unit IDs
+
+**Requested by:** user created the four banner units in AdMob and supplied the IDs.
+
+### Changes
+- `src/ads/config.ts` – filled `PRODUCTION_BANNER_UNIT_IDS` with the four real units (search-results, bank-directory, branch-list, branch-details) so release builds can serve ads.
+- `docs/admob-setup.md` – marked unit creation as done.
+- `src/ads/config.test.ts` – two tests assumed the units were unset; they now null the map themselves and a new test asserts a release build has units.
+
+### Checks
+- data:check ✅ · typecheck ✅ · lint ✅ · tests ✅ (121/121) · expo-doctor skipped (SKIP_DOCTOR=1, to avoid network) · export / smoke:android skipped (no navigation or native change).
+
+### Known issues / not verified
+- No ads will serve until the app is published on Google Play and linked in AdMob, app-ads.txt is hosted, and a new native build is made. Not tested on a device.
+
+---
+
+## 2026-12-23 – Google AdMob banner monetization
+
+**Requested by:** user asked to implement Google AdMob in the existing Expo app so it earns
+advertising revenue without irritating users or harming usability — non-intrusive banners first,
+native ads only where they genuinely fit, interstitials disabled behind a flag, consent and
+offline-first behaviour preserved, and no changes to lookup, search, copy or the bundled data.
+
+**Note on a hard rule:** `AGENTS.md` listed "No ads" among the hard rules. This change supersedes
+that on the user's instruction, and rewrites the rule rather than leaving the repo contradicting
+itself: ads are now allowed, but only as AdMob banners, only in the places listed below, and never
+gating any feature. The README, the About screen and `docs/store-privacy.md` were updated in the
+same change, as that rule requires.
+
+### Changes
+- `package.json` / `package-lock.json` – added `react-native-google-mobile-ads` 17.6.1 via
+  `npx expo install`. It needs React Native ≥ 0.86 and the New Architecture; this project is on
+  RN 0.88.2 with the New Architecture, so no other change was needed. Expo Go has no native module
+  for it, so it only works in development and release builds.
+- `app.json` – configured the package's Expo config plugin with `androidAppId`
+  (`ca-app-pub-5230281793483036~5234995162`, the ID the user supplied) and
+  `delayAppMeasurementInit: true`, so Google's app-measurement cannot start before consent is
+  gathered. `iosAppId` is Google's **sample** app ID: no iOS app is registered in AdMob, and it is
+  there only so development builds can serve test banners on iOS without the SDK crashing on a
+  missing `GADApplicationIdentifier`. `skAdNetworkItems` and `userTrackingUsageDescription` are
+  deliberately omitted while iOS ads are off, to keep `Info.plist` free of keys the app never uses.
+- `src/ads/config.ts` (new) – the single place holding ad identifiers, placements and feature
+  switches. Production unit IDs are all `null`, and `resolveBannerUnitId` returns "show nothing"
+  for a `null`, malformed, or Google-test unit in a release build, so (a) a release build today
+  shows no ads at all rather than broken or test ones, and (b) shipping a test unit — invalid
+  traffic, and grounds for account suspension — is structurally impossible rather than a
+  convention. Development always uses Google's official test unit. Pure (no React, no
+  `react-native`), so the guarantee is testable in Node.
+- `src/ads/policy.ts` (new) – `shouldShowAd`, the one pure function deciding whether a banner may
+  appear: a configured unit, consent and SDK ready, the screen focused, keyboard down, a minimum
+  amount of real content (5 results / 8 banks / 5 branches / 1 record), the single app-wide slot
+  free, ≥ 5 s since launch and ≥ 30 s since the last banner went away. A banner already on screen
+  skips the slot, warm-up and cooldown checks, so a running ad is never torn down mid-view.
+- `src/ads/mobile-ads.ts` (new) – the only file importing the ad SDK. It probes
+  `TurboModuleRegistry` and requires the package lazily, mirroring `components/observe.tsx`, so
+  Expo Go (and any build without the native module) runs completely ad-free instead of crashing.
+  Gathers UMP consent *before* `setRequestConfiguration` + `initialize`, because the SDK can
+  preload ads during initialization. Every failure path resolves to "no ads" and never throws:
+  ad revenue must not be able to break an offline directory.
+- `src/ads/ads-context.tsx` (new) – `AdsProvider`: owns consent/SDK start-up and the single
+  app-wide banner slot. The SDK work runs in an effect 5 s after launch and is never awaited by a
+  screen, so ads cannot delay start-up or a lookup. The slot is mirrored in a ref so two banners
+  mounting in the same tick cannot both claim it.
+- `src/ads/ad-banner.tsx` (new) – `AdBanner` and the `AdAnchor` layout wrapper. The banner is
+  mounted at zero height and only takes up space once `onAdLoaded` reports real dimensions, so
+  there is never an empty ad container and never a layout jump into content being read; a failed
+  load releases the slot and is not retried for that mount (this app is normally offline). Banners
+  are anchored *below* the scrolling content, never over it, with safe-area padding so they clear
+  the gesture bar, a hairline separator and a visible "Ad" label (`accessibilityLabel`
+  "Advertisement") so an ad can never read as bank data.
+- `src/ads/ad-privacy-setting.tsx` (new) – About-screen button that reopens Google's UMP form,
+  shown only where UMP reports a privacy entry point is required (EEA/UK).
+- `src/hooks/use-keyboard-visible.ts` (new) – keyboard visibility, used to keep banners off screen
+  while someone is typing.
+- `src/app/_layout.tsx` – mounted `AdsProvider` inside `UserDataProvider`.
+- `src/app/(tabs)/search/index.tsx`, `src/app/(tabs)/banks/index.tsx`,
+  `src/app/bank/[code]/[state]/[district].tsx` – wrapped in `AdAnchor` so a banner can sit under
+  the list. No query, state or rendering logic changed.
+- `src/app/branch/[ifsc].tsx` – one inline banner after the last line of the record, not anchored.
+  Branch details is where "Copy IFSC" lives, so the ad sits past every code and button rather than
+  a mis-tap away from one.
+- **No ads on the Lookup or Saved tabs, or About** – Lookup is keyboard-first with "Copy IFSC" as
+  its primary action, Saved is short and personal, About carries the privacy copy.
+- **Native ads not implemented**, deliberately: in a bank-details app a native ad shaped like a
+  branch card is a mis-read IFSC waiting to happen. `NATIVE_ADS_ENABLED` records the decision.
+- **Interstitials and rewarded ads disabled with no code path** (`INTERSTITIAL_ADS_ENABLED`,
+  `REWARDED_ADS_ENABLED`). Rewarded ads have nothing to reward: every feature is free and stays
+  free. `docs/admob-setup.md` records what a future interstitial would need.
+- `src/ads/config.test.ts`, `src/ads/policy.test.ts` (new, 42 tests) – the unit-ID guard (including
+  that `app.json`'s `androidAppId` stays in step with `config.ts`) and the full placement-decision
+  table including both timing boundaries and per-placement content minimums.
+- `docs/admob-setup.md` (new) – what ships, the placement table and rationale, the production
+  checklist (ad units, `app-ads.txt`, Play Console answers, UMP messages), the iOS steps, and
+  testing rules.
+- `docs/app-ads.txt` (new) – the `app-ads.txt` line for publisher `pub-5230281793483036`, to be
+  published at the root of the developer website named on the store listing.
+- `README.md` – dropped the "ad-free" claim, added an **Ads** section and a feature bullet, listed
+  `src/ads/` in the project layout, and corrected the permissions bullet (`INTERNET` is now used by
+  ads; the SDK adds the normal `AD_ID` permission at manifest merge).
+- `src/app/about.tsx` – new "Ads" section stating where banners appear, that Google may use the
+  advertising ID, that searches/codes/saved branches/recents are never shared with it, and that no
+  ad is ever required to see anything; plus the privacy-choices control.
+- `AGENTS.md` – rewrote the "no ads" hard rule as the ad rules above, and added `src/ads/` to the
+  folder list.
+- `docs/store-privacy.md` – split the Data safety types into Observe (opt-in, not shared) and
+  AdMob (not optional, **shared**: Device or other IDs, Approximate location, App interactions),
+  explained why the two differ on "Shared", added the `AD_ID` permission note and the advertising
+  additions to the privacy-policy requirements.
+- **Self-review pass before production (user's request), and the fixes it produced:**
+  - `src/ads/policy.ts` + `src/ads/ad-banner.tsx` – **bug fix.** The gate was only re-evaluated
+    when one of the effect's inputs changed, but `AD_WARM_UP_MS` and `AD_COOLDOWN_MS` expire on
+    their own, so a `cooling-down` hold was permanent. In practice that meant at most one banner
+    per app session: dismissing the keyboard on Search within 30 s of the banner being released
+    hid it for the rest of the visit, and navigating between two ad-bearing screens inside the
+    cooldown left the destination permanently ad-free. Added the pure `holdRetryDelay`, and a
+    `setTimeout` in the banner that re-runs the gate exactly when the hold expires. Only
+    `warming-up` and `cooling-down` get a timer; every other reason already re-renders the banner
+    when it changes.
+  - `src/ads/ad-banner.tsx` – `AdAnchor` now reserves the iOS home-indicator inset itself. Its
+    wrapper `View` means the scroll view inside is no longer the first subview of the screen's
+    view controller, which is the condition iOS puts on the automatic safe-area adjustment that
+    `useScrollBottomInset` (`src/components/ui.tsx`) relies on — it returns 0 on iOS for exactly
+    that reason, so the last row of the Search, Banks and district lists could have been drawn
+    under the home indicator whenever no banner was showing. The padding sits on the anchor, so it
+    applies to whatever is at the bottom edge (the banner, or the list), and the anchored banner no
+    longer adds it on iOS. Android is unchanged.
+  - `src/ads/ad-banner.tsx` – the pre-load wrapper is now `position: 'absolute'`. `Screen` puts a
+    16 px `gap` between its children, so an in-flow zero-height view still reserved that gap under
+    a branch record while the ad loaded — and kept it forever if the request neither loaded nor
+    failed. Also dropped the stored banner height: the library's own view is already 0×0 until it
+    loads, so the frame only needs a loaded/not-loaded flag.
+  - `src/ads/config.test.ts` – the production *unit* IDs were guarded by `resolveBannerUnitId` and
+    a test, but the *app* IDs were not: registering an iOS app in AdMob and forgetting `app.json`
+    would have attributed every iOS request to Google's demo app with every check still green.
+    The app.json/config consistency test now covers `iosAppId` as well as `androidAppId`.
+  - `src/ads/policy.test.ts` – 13 new tests for `holdRetryDelay`, including that the delay it
+    returns is exactly long enough for `shouldShowAd` to pass on the next run.
+  - `README.md` – corrected "`INTERNET` is used by ads only"; opt-in Expo Observe uses it too.
+  - `app.json` – fixed the indentation of the new plugin block.
+- `package.json` / `package-lock.json` – at the user's request, ran `npx expo install --fix` to
+  clear the pre-existing `expo-doctor` failure described below: `expo` 58.1.4 → 58.1.5,
+  `expo-linking` 58.0.17 → 58.0.18, `expo-router` 58.1.1 → 58.1.2, `expo-splash-screen`
+  58.0.15 → 58.0.16, `expo-sqlite` 58.0.19 → 58.0.20 and `jest-expo` 58.0.17 → 58.0.18, plus the
+  `@expo/*` build tooling they pull in. All patch-level inside SDK 58; no SDK, React Native or
+  React change. Unrelated to the AdMob work, done in the same session so `npm run verify` passes.
+
+### Checks
+- `npm run verify` ✅ – data:check ✅ · typecheck ✅ · lint ✅ · tests ✅ (133/133, was 78) ·
+  expo-doctor ✅ (20/20). Re-run after the review fixes; still ✅.
+- expo-doctor first failed on **pre-existing, unrelated** patch drift (the six packages above were
+  each one patch behind what SDK 58 expects, from upstream releases since the 2026-12-22 entry;
+  `git diff package-lock.json` confirmed this session had not touched their versions). The user
+  then asked for the bump, so it was done and expo-doctor went from 19/20 to 20/20.
+- `npm audit` unchanged by all of the above: 0 critical, 0 high, 20 moderate — the same counts as
+  the 2026-12-22 entry left behind.
+- `npx expo export` ✅ – both Android and iOS bundles build with the SDK included (4.5 MB each).
+  Re-run after the version bump; still ✅.
+- `npx expo prebuild --platform android --no-install` ✅ – confirmed the plugin writes
+  `com.google.android.gms.ads.APPLICATION_ID` = `ca-app-pub-5230281793483036~5234995162` and
+  `DELAY_APP_MEASUREMENT_INIT` = `true` into `AndroidManifest.xml`. The generated `android/` folder
+  was deleted again (it is git-ignored and CNG-generated).
+- `smoke:android`: **skipped** – no Android emulator or device available in this session.
+
+### Known issues / not verified
+- The iOS bottom-inset fix in `AdAnchor` (see Changes) is **not confirmed on a device**. It is
+  written so that the screen reserves the home-indicator inset itself rather than depending on
+  iOS's automatic adjustment, which should be correct either way — but if iOS *was* still applying
+  that adjustment, the three anchored screens would now have a little extra space at the bottom on
+  iOS rather than too little. Check on a simulator; nothing in `tsc` or the tests can see it.
+- **Nothing has been run on a device or emulator.** No banner has actually been seen to load, no
+  consent form has been shown, and the anchored/inline layouts have not been looked at on a real
+  screen. Everything above is typecheck, lint, unit tests, a bundle export and a prebuild. Run
+  `npx expo run:android` and check all four placements before trusting the layout, and
+  `npm run smoke:android` for the Android render check `tsc` cannot do.
+- **No ads will appear in any release build yet.** `PRODUCTION_BANNER_UNIT_IDS` is all `null`, by
+  design — the four ad units have to be created in AdMob and pasted in. Until then the SDK is not
+  even initialized in production. See `docs/admob-setup.md`.
+- **iOS shows no ads at all** in a release build (`ADMOB_APP_ID.ios` is `null`). The `iosAppId` in
+  `app.json` is Google's sample ID for development only and must be replaced before any iOS release,
+  along with adding `skAdNetworkItems` and deciding on App Tracking Transparency.
+- The `AD_ID` permission is added by the SDK at manifest-merge time and so is **not** visible in the
+  prebuilt `AndroidManifest.xml`. It was not confirmed in a merged manifest; check one from a
+  release build before answering the Play advertising-ID question.
+- The AdMob rows in `docs/store-privacy.md` follow Google's publisher disclosure guidance but were
+  not re-read against Google's live page in this session. Re-check before submitting the form.
+- No ProGuard/R8 keep rule was added for the UMP consent SDK. Expo does not enable minification for
+  Android release builds by default, so it is not needed today; it would be if
+  `enableProguardInReleaseBuilds` is ever turned on.
+- The 30 s cooldown and 5 s warm-up are deliberately conservative guesses, not measured. They mean
+  moving between two screens quickly shows an ad on only one of them. Tune after seeing real fill
+  and retention numbers.
+- Expo Go remains completely ad-free (no native module), so ads cannot be tested there at all.
+
+---
+
 ## 2026-12-23 – Clear HIGH npm audit findings (plist, parse5)
 
 **Requested by:** user asked to fix only HIGH-severity `npm audit` findings with minimal, targeted changes (no `npm audit fix`, no SDK/RN/React upgrades), then approved the two overrides below after the fix was reported as blocked by major versions.

@@ -1,9 +1,11 @@
 # Pocket IFSC
 
-An offline, ad-free Indian bank branch finder for Android and iOS. Look up an IFSC, MICR or SWIFT code, search
+An offline Indian bank branch finder for Android and iOS. Look up an IFSC, MICR or SWIFT code, search
 branches by name or place, browse banks, and save branches on the device. All lookups run against
-a database bundled inside the app, so it works in airplane mode. No login, backend, ads or
-user tracking. Anonymous performance metrics ([EAS Observe](https://docs.expo.dev/eas/observe/):
+a database bundled inside the app, so it works in airplane mode. No login, backend or
+user tracking. The app is supported by a single Google AdMob banner on a few screens — never on the
+Lookup tab, never between results and never more than one on screen; see
+[Ads](#ads) and [docs/admob-setup.md](docs/admob-setup.md). Anonymous performance metrics ([EAS Observe](https://docs.expo.dev/eas/observe/):
 start-up time, device model and OS, a random installation ID, native crash reports, and the error type and screen names when the app shows its error screen) are **off
 until the user turns them on** in About → Performance metrics. Searches, bank codes, saved
 branches and recents are never sent. What to answer in the store forms is in
@@ -59,11 +61,47 @@ database or an on-device user database; nothing goes over the network.
   device log only, tagged `[PocketIFSC]`, with secrets and emails redacted. Event-handler, async and native
   errors are not caught by React error boundaries. In development, About → "Simulate render error"
   exercises it.
+- **Ads**: one Google AdMob banner at a time, and only below search results, below the bank list,
+  below a district's branch list, or at the end of a branch record. Never on the Lookup or Saved
+  tabs, never between results, never over a button, never while the keyboard is up, and not until
+  a screen has enough content to be worth reading. No interstitials, no native ads, no rewarded
+  ads. Everything in the app stays free and reachable without ever seeing one.
 - **Permissions**: none that prompt the user. iOS has no usage-description keys. Android blocks
   `SYSTEM_ALERT_WINDOW`, `VIBRATE` and `READ/WRITE_EXTERNAL_STORAGE`
-  (`android.blockedPermissions` in `app.json`). `INTERNET` stays because development builds
-  need it to reach Metro; release lookups never use the network. Dialling uses a `tel:` link and needs
-  no permission.
+  (`android.blockedPermissions` in `app.json`). `INTERNET` is used by ads and, when switched on, by
+  the performance metrics; development builds also need it to reach Metro. Lookups never use the
+  network. The AdMob SDK adds the normal
+  (non-prompting) `com.google.android.gms.permission.AD_ID` permission at manifest-merge time.
+  Dialling uses a `tel:` link and needs no permission.
+
+## Ads
+
+The app is free and supported by a single Google AdMob banner (`react-native-google-mobile-ads`).
+The whole integration is in [`src/ads/`](src/ads): identifiers and feature switches in
+`config.ts`, the pure gate that decides whether a banner may show in `policy.ts`, the one lazy
+import of the native SDK in `mobile-ads.ts`, and the banner itself in `ad-banner.tsx`.
+
+What that buys, concretely:
+
+- **Nothing is ever gated behind an ad** — not a lookup, a code, an address, a copy or the offline
+  data. Ads are the only part of the app that needs a connection, and when there is none the app
+  is exactly the offline directory it was before.
+- **Ads never block start-up.** Consent and SDK initialization run in an effect five seconds after
+  launch and are never awaited by a screen.
+- **One banner at a time, app-wide**, held through a slot in `AdsProvider`, with a 30 s cooldown
+  between one going away and the next appearing, so switching screens doesn't churn ads.
+- **A banner takes up no space until it has actually loaded**, so there is no empty slot and no
+  layout jump into content you are reading. A failed request is not retried.
+- **Consent** uses Google's User Messaging Platform, gathered *before* the SDK starts. Where UMP
+  requires it (the EEA and UK) About shows an "Ad privacy choices" button that reopens the form.
+- **Nothing about your use of the app reaches the ad network**: no searches, no IFSC/MICR/SWIFT
+  codes, no saved branches, no recents. There is no custom targeting and no keywords.
+
+A release build shows **no ads at all** until production ad units are filled into
+`PRODUCTION_BANNER_UNIT_IDS`, and iOS shows none until an iOS AdMob app is registered. Development
+builds always use Google's official test units. The remaining manual steps (ad units, `app-ads.txt`,
+Play Console answers, UMP messages, iOS) are in
+[docs/admob-setup.md](docs/admob-setup.md).
 
 ## Setup
 
@@ -165,6 +203,10 @@ release tag into the on-device file name so an app update gets a fresh copy.
   error boundary, its recovery screen and the redacting error report
 - `src/components/ui.tsx` – shared accessible UI (buttons, details, copy feedback, filters)
 - `src/lib/bundled-database.ts` – copies/opens the embedded database (no network)
+- `src/ads/` – AdMob: `config.ts` (identifiers, placements, feature switches), `policy.ts`
+  (the pure rules deciding whether a banner may show), `mobile-ads.ts` (the only import of the
+  native SDK), `ads-context.tsx` (consent, SDK start-up, the single banner slot),
+  `ad-banner.tsx` and `ad-privacy-setting.tsx`
 - `scripts/build-ifsc-db.mjs` + `scripts/ifsc-source.json` – pinned IFSC.csv → SQLite importer
 
 ## Contributing / AI agents

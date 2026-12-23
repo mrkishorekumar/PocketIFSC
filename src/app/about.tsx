@@ -1,3 +1,4 @@
+import { AdPrivacySetting } from '@/ads/ad-privacy-setting';
 import { DevCrashButton } from '@/components/dev-crash-button';
 import { MetricsConsentSetting } from '@/components/metrics-consent';
 import { ThemedText } from '@/components/themed-text';
@@ -17,8 +18,9 @@ export default function AboutScreen() {
       <Heading icon="check">Works offline</Heading>
       <ThemedText type="small">
         Every lookup reads a branch directory built into the app. Branch data is never downloaded, and the app
-        has no login or ads, and asks for no location or other permissions. Your searches and saved branches
-        stay on this device.
+        has no login and asks for no location or other permissions. Your searches and saved branches stay on
+        this device. The app shows ads, which are the only part of it that needs a connection; without one,
+        every lookup still works and no ad appears.
       </ThemedText>
 
       <Heading icon="document">Data source</Heading>
@@ -48,6 +50,17 @@ export default function AboutScreen() {
         Saved tab. When the app ships a newer dataset, saved branches are compared with it and differences are
         flagged; your saved copies are kept.
       </ThemedText>
+
+      <Heading icon="payments">Ads</Heading>
+      <ThemedText type="small">
+        A single banner can appear below search results, the bank list and branch lists, and at the end of a
+        branch record. There are never ads on the Lookup or Saved tabs, never between results, never over a
+        button, and never more than one on screen. Ads are supplied by Google AdMob, which may use your
+        device’s advertising ID and approximate region to choose them. What you search for, the codes you look
+        up, your saved branches and your recent searches are never shared with it, and ads are never required
+        to see a branch, a code or anything else in the app.
+      </ThemedText>
+      <AdPrivacySetting />
 
       <Heading icon="check">Performance metrics</Heading>
       <ThemedText type="small">

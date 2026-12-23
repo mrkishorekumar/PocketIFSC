@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Suspense, use, useEffect, useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 
+import { AdsProvider } from '@/ads/ads-context';
 import { GlobalErrorBoundary } from '@/components/global-error-boundary';
 import { configureObserve, ObserveInteractiveMarker, withObserveRoot } from '@/components/observe';
 import { ThemedText } from '@/components/themed-text';
@@ -107,18 +108,22 @@ function AppShell() {
             <UserDataProvider>
               {/* Mounts only after fonts and the bundled DB are ready, so it marks the point the user can act. */}
               <ObserveInteractiveMarker />
-              <Stack
-                screenOptions={{
-                  headerBackButtonDisplayMode: 'minimal',
-                  headerTitleStyle: { fontFamily: FontFamily.semiBold, fontSize: Typography.heading.fontSize },
-                }}>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Pocket IFSC' }} />
-                <Stack.Screen name="branch/[ifsc]" options={{ title: 'Branch' }} />
-                <Stack.Screen name="bank/[code]/index" options={{ title: 'Bank' }} />
-                <Stack.Screen name="bank/[code]/[state]/index" options={{ title: 'Districts' }} />
-                <Stack.Screen name="bank/[code]/[state]/[district]" options={{ title: 'Branches' }} />
-                <Stack.Screen name="about" options={{ title: 'About', presentation: 'modal' }} />
-              </Stack>
+              {/* Ads gather consent and start their SDK in an effect, after a delay: nothing here
+                  is awaited, so a slow or unreachable ad network can never hold up a lookup. */}
+              <AdsProvider>
+                <Stack
+                  screenOptions={{
+                    headerBackButtonDisplayMode: 'minimal',
+                    headerTitleStyle: { fontFamily: FontFamily.semiBold, fontSize: Typography.heading.fontSize },
+                  }}>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Pocket IFSC' }} />
+                  <Stack.Screen name="branch/[ifsc]" options={{ title: 'Branch' }} />
+                  <Stack.Screen name="bank/[code]/index" options={{ title: 'Bank' }} />
+                  <Stack.Screen name="bank/[code]/[state]/index" options={{ title: 'Districts' }} />
+                  <Stack.Screen name="bank/[code]/[state]/[district]" options={{ title: 'Branches' }} />
+                  <Stack.Screen name="about" options={{ title: 'About', presentation: 'modal' }} />
+                </Stack>
+              </AdsProvider>
             </UserDataProvider>
           </OfflineDirectory>
         </Suspense>

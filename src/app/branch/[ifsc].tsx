@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { AccessibilityInfo, Alert, Linking, Share, StyleSheet, View } from 'react-native';
 
+import { AdBanner } from '@/ads/ad-banner';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import {
@@ -390,6 +391,10 @@ export default function BranchScreen() {
     <Screen>
       <Stack.Screen options={{ title: ifsc }} />
       {body}
+      {/* In the flow at the very end of the record, not anchored over it: by the time this is on
+          screen the reader has scrolled past every code, every Copy button and Save. An ad must
+          never be a mis-tap away from "Copy IFSC". */}
+      <AdBanner placement="branch-details" variant="inline" contentRows={branch.status === 'done' && branch.data ? 1 : 0} />
     </Screen>
   );
 }

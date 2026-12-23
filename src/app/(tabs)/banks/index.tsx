@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { AdAnchor } from '@/ads/ad-banner';
 import { Callout, EmptyState, Field, ListRow, ListScreen, Loading, Note, Segmented } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
@@ -37,7 +38,8 @@ export default function BanksScreen() {
   }, [banks, kind, query]);
 
   return (
-    <>
+    // Anchored under the list, so it never displaces a bank row and never scrolls with them.
+    <AdAnchor placement="bank-directory" contentRows={shown.length}>
       <Stack.Screen options={{ title: 'Banks' }} />
       <ListScreen
         data={shown}
@@ -93,6 +95,6 @@ export default function BanksScreen() {
           />
         )}
       />
-    </>
+    </AdAnchor>
   );
 }
