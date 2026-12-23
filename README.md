@@ -6,8 +6,8 @@ a database bundled inside the app, so it works in airplane mode. No login, backe
 user tracking. The app is supported by a single Google AdMob banner on a few screens — never on the
 Lookup tab, never between results and never more than one on screen; see
 [Ads](#ads) and [docs/admob-setup.md](docs/admob-setup.md). Anonymous performance metrics ([EAS Observe](https://docs.expo.dev/eas/observe/):
-start-up time, device model and OS, a random installation ID, native crash reports, and the error type and screen names when the app shows its error screen) are **off
-until the user turns them on** in About → Performance metrics. Searches, bank codes, saved
+start-up time, device model and OS, a random installation ID, native crash reports, and the error type and screen names when the app shows its error screen) are **on
+from first launch**, with no in-app switch; About → Performance metrics lists what is sent. Searches, bank codes, saved
 branches and recents are never sent. What to answer in the store forms is in
 [docs/store-privacy.md](docs/store-privacy.md).
 
@@ -68,7 +68,7 @@ database or an on-device user database; nothing goes over the network.
   ads. Everything in the app stays free and reachable without ever seeing one.
 - **Permissions**: none that prompt the user. iOS has no usage-description keys. Android blocks
   `SYSTEM_ALERT_WINDOW`, `VIBRATE` and `READ/WRITE_EXTERNAL_STORAGE`
-  (`android.blockedPermissions` in `app.json`). `INTERNET` is used by ads and, when switched on, by
+  (`android.blockedPermissions` in `app.json`). `INTERNET` is used by ads and by
   the performance metrics; development builds also need it to reach Metro. Lookups never use the
   network. The AdMob SDK adds the normal
   (non-prompting) `com.google.android.gms.permission.AD_ID` permission at manifest-merge time.

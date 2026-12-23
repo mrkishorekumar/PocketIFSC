@@ -1,6 +1,5 @@
 import { AdPrivacySetting } from '@/ads/ad-privacy-setting';
 import { DevCrashButton } from '@/components/dev-crash-button';
-import { MetricsConsentSetting } from '@/components/metrics-consent';
 import { ThemedText } from '@/components/themed-text';
 import { Detail, Heading, Note, Screen } from '@/components/ui';
 import { useDatasetMeta } from '@/hooks/use-dataset-meta';
@@ -64,14 +63,12 @@ export default function AboutScreen() {
 
       <Heading icon="check">Performance metrics</Heading>
       <ThemedText type="small">
-        Off unless you turn it on. When on, the app sends measurements of how fast it starts and draws its
-        first screen, your Android or iOS version, device model, language, app version, battery and connection
-        type, a random ID for this installation, and a report if the app crashes or shows its error screen
+        The app sends anonymous measurements of how fast it starts and draws its first screen, your Android or
+        iOS version, device model, language, app version, battery and connection type, a random ID for this
+        installation, and a report if the app crashes or shows its error screen
         (the type of error and the screens involved, never its message). It never sends what you search for,
         any bank code, your saved branches or recents. Measurements are processed by Expo (EAS Observe).
-        Turning it off deletes the measurements stored on this device.
       </ThemedText>
-      <MetricsConsentSetting />
 
       {__DEV__ && (
         <>

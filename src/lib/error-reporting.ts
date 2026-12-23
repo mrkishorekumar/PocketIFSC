@@ -3,7 +3,7 @@
  *
  * The full report (message, stack) only goes to the device log, where `adb logcat` / Xcode / a
  * bug-report attachment can read it. A reduced copy (error type and component stack, no message)
- * goes to Observe if the user opted in: see `buildObserveError`. The sink is a parameter so the
+ * goes to Observe: see `buildObserveError`. The sink is a parameter so the
  * log destination can change without touching the error boundary.
  */
 export type ErrorReport = {

@@ -22,8 +22,8 @@ void SplashScreen.preventAutoHideAsync();
 
 // Performance metrics only: error messages can echo a searched IFSC or MICR code, which must never
 // leave the device (AGENTS.md). `networkTraces` is off by default; it is pinned so a future default
-// change can't start recording request URLs. No route integration either. Collection itself is
-// opt-in: the plugin in app.json ships consent as 'not-granted' (see metrics-consent.tsx).
+// change can't start recording request URLs. No route integration either. Collection is on from
+// first launch: the plugin in app.json ships consent as 'granted', and there is no in-app switch.
 configureObserve({ errorHandlingEnabled: false, networkTraces: false });
 
 function LoadingDirectory() {

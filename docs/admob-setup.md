@@ -62,7 +62,7 @@ releases the slot and is not retried for that mount — offline is this app's no
    domain has to match the one on the Play listing exactly. AdMob crawls it within about 24 hours;
    check the status in AdMob → Apps → app-ads.txt.
 4. **Play Console → App content → Ads:** answer **"Yes, my app contains ads"**.
-5. **Privacy policy.** One is already required for the opt-in performance metrics; it now also has
+5. **Privacy policy.** One is already required for the performance metrics; it now also has
    to cover advertising (Google as an ad partner, the advertising ID, and how to change consent).
    See [`store-privacy.md`](store-privacy.md).
 6. **UMP messages.** In AdMob → Privacy & messaging, publish a GDPR message (and an IDFA message

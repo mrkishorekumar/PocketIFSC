@@ -80,27 +80,7 @@ export async function initUserDatabase(db: UserDatabase): Promise<void> {
       at INTEGER NOT NULL,
       PRIMARY KEY (kind, query)
     );
-    CREATE TABLE IF NOT EXISTS settings (
-      key TEXT NOT NULL PRIMARY KEY,
-      value TEXT NOT NULL
-    );
   `);
-}
-
-export type MetricsConsent = 'granted' | 'not-granted';
-
-/**
- * The user's choice about sending anonymous performance metrics. Off until they turn it on.
- * Observe keeps its own copy natively and that copy is what gates collection; this one only lets
- * the About screen show the current choice, because Observe has no way to read it back.
- */
-export async function getMetricsConsent(db: UserDatabase): Promise<MetricsConsent> {
-  const rows = await db.getAllAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', ['metrics_consent']);
-  return rows[0]?.value === 'granted' ? 'granted' : 'not-granted';
-}
-
-export async function setMetricsConsent(db: UserDatabase, consent: MetricsConsent): Promise<void> {
-  await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['metrics_consent', consent]);
 }
 
 const cleanLabel = (label: string | null | undefined) => label?.trim() || null;

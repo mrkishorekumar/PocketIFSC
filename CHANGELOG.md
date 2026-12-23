@@ -24,6 +24,28 @@ entry that corrects them instead.
 
 ---
 
+## 2026-12-23 – Performance metrics on from first launch, About switch removed
+
+**Requested by:** user asked for performance metrics to be on by default for new installs, with no option to turn them on or off in About.
+
+### Changes
+- `app.json` – `expo-observe` plugin consent changed from `"not-granted"` to `"granted"`, so Observe collects from the first launch. `expo config --type introspect` shows `ExpoObserve.consent: 'granted'` in the iOS Info.plist.
+- `src/components/metrics-consent.tsx` (deleted), `src/app/about.tsx` – removed the Off/On switch. The Performance metrics section still lists what is sent; "Off unless you turn it on" and "Turning it off deletes…" are gone.
+- `src/lib/user-store.ts`, `src/lib/user-store.test.ts` – removed `getMetricsConsent` / `setMetricsConsent`, the `settings` table they used, and their 2 tests. Nothing else read that table. Existing installs keep an orphan `settings` table; it is harmless.
+- `src/components/observe.tsx`, `src/components/observe.test.ts` – removed the now-unused `setObserveConsent` and `IS_OBSERVE_AVAILABLE` and their 2 tests.
+- `src/app/_layout.tsx`, `src/components/global-error-boundary.tsx`, `src/lib/error-reporting.ts` – comments no longer say collection is opt-in.
+- `AGENTS.md` – hard rule changed from "opt-in" to "on from first launch, no switch; About must keep listing what is sent".
+- `README.md`, `docs/store-privacy.md`, `docs/admob-setup.md` – describe metrics as on by default with no opt-out. The Play Data safety Observe rows change from "Yes, users can choose" to **No** (not optional), and the deletion-request note no longer mentions an in-app Off.
+
+### Checks
+- typecheck ✅ · lint ✅ · tests ✅ (129/129) · expo-doctor ✅ · export ✅ (android bundle) · smoke:android skipped (no emulator run; no navigation or native module change)
+
+### Known issues / not verified
+- The plugin value only sets the starting consent. Any install that already saved "not-granted" (the old default, or someone who picked Off) may stay off, and there is now no way in the app to change it. Not tested on a device.
+- With no opt-out, check that this is allowed for every market you ship to (for example GDPR in the EU/UK, India's DPDP Act). Update the Play Data safety form to match `docs/store-privacy.md` before the next release.
+
+---
+
 ## 2026-12-23 – Production AdMob banner unit IDs
 
 **Requested by:** user created the four banner units in AdMob and supplied the IDs.

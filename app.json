@@ -47,7 +47,7 @@
       [
         "expo-observe",
         {
-          "consent": "not-granted"
+          "consent": "granted"
         }
       ],
       [

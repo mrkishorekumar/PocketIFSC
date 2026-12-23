@@ -44,8 +44,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
       this.props.sink
     );
     try {
-      // Observe drops this unless the user opted in (About → Performance metrics). Only the error
-      // type and component stack are sent, never the message: see `buildObserveError`.
+      // Only the error type and component stack are sent, never the message: see `buildObserveError`.
       reportObserveError(buildObserveError(error, info.componentStack));
     } catch {
       // Reporting must never replace the fallback screen with a crash.

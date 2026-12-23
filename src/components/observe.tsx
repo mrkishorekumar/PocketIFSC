@@ -23,16 +23,8 @@ function loadObserve(): ObserveLib | null {
 
 const lib = loadObserve();
 
-/** False in Expo Go. Metrics need a development or release build. */
-export const IS_OBSERVE_AVAILABLE = lib !== null;
-
 export function configureObserve(config: ObserveConfig): void {
   lib?.Observe.configure(config);
-}
-
-export async function setObserveConsent(consent: 'granted' | 'not-granted'): Promise<void> {
-  if (!lib) throw new Error('Performance metrics are not available in Expo Go.');
-  await lib.Observe.setConsent(consent);
 }
 
 export function reportObserveError(error: Error): void {
