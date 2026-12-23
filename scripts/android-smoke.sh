@@ -4,7 +4,7 @@
 #   npx expo run:android --variant release   (or ./gradlew assembleRelease in android/)
 set -euo pipefail
 
-PKG=com.pocketifsc.app
+PKG=com.rigial.pocketifsc
 APK=${1:-android/app/build/outputs/apk/release/app-release.apk}
 ADB=${ADB:-"${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"}
 WAIT=${WAIT:-15}

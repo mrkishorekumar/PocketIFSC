@@ -31,12 +31,14 @@ entry that corrects them instead.
 ### Changes
 - `src/ads/config.ts` – filled `PRODUCTION_BANNER_UNIT_IDS` with the four real units (search-results, bank-directory, branch-list, branch-details) so release builds can serve ads.
 - `docs/admob-setup.md` – marked unit creation as done.
+- `app.json`, `scripts/android-smoke.sh` – app id changed from `com.pocketifsc.app` to `com.rigial.pocketifsc` (Android `package`, iOS `bundleIdentifier`, smoke-test `PKG`) so it matches the owner's domain before any store listing exists.
 - `src/ads/config.test.ts` – two tests assumed the units were unset; they now null the map themselves and a new test asserts a release build has units.
 
 ### Checks
 - data:check ✅ · typecheck ✅ · lint ✅ · tests ✅ (121/121) · expo-doctor skipped (SKIP_DOCTOR=1, to avoid network) · export / smoke:android skipped (no navigation or native change).
 
 ### Known issues / not verified
+- The new app id needs a fresh native build; an installed build with the old id is a different app. Link the AdMob app to the Play listing by `com.rigial.pocketifsc`.
 - No ads will serve until the app is published on Google Play and linked in AdMob, app-ads.txt is hosted, and a new native build is made. Not tested on a device.
 
 ---
